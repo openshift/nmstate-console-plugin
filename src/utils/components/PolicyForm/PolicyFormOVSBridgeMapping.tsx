@@ -1,7 +1,7 @@
 import React, { FC } from 'react';
 import { Updater } from 'use-immer';
 
-import { Button, ButtonVariant, Popover, Text } from '@patternfly/react-core';
+import { Button, ButtonVariant, Popover } from '@patternfly/react-core';
 import { HelpIcon, PlusCircleIcon } from '@patternfly/react-icons';
 import { V1NodeNetworkConfigurationPolicy } from '@types';
 import { useNMStateTranslation } from '@utils/hooks/useNMStateTranslation';
@@ -19,7 +19,7 @@ const PolicyFormOVSBridgeMapping: FC<PolicyFormOVSBridgeMappingProps> = ({ polic
 
   return (
     <div>
-      <Text className="pf-u-primary-color-100 pf-u-font-weight-bold pf-u-font-size-lg">
+      <div className="pf-u-primary-color-100 pf-u-font-weight-bold pf-u-font-size-lg">
         {t('Open vSwitch bridge mapping')}{' '}
         <Popover
           aria-label={'Help'}
@@ -29,8 +29,8 @@ const PolicyFormOVSBridgeMapping: FC<PolicyFormOVSBridgeMappingProps> = ({ polic
         >
           <HelpIcon />
         </Popover>
-      </Text>
-      <Text className="policy-form-content__add-new-interface pf-u-mt-md">
+      </div>
+      <div className="policy-form-content__add-new-interface pf-u-mt-md">
         <Button
           className="pf-m-link--align-left pf-u-ml-md"
           onClick={() =>
@@ -46,7 +46,7 @@ const PolicyFormOVSBridgeMapping: FC<PolicyFormOVSBridgeMappingProps> = ({ polic
         >
           <PlusCircleIcon /> <span className="pf-u-ml-sm">{t('Add mapping')}</span>
         </Button>
-      </Text>
+      </div>
       <PolicyFormOVSBridgeMappingExpandable policy={policy} setPolicy={setPolicy} />
     </div>
   );

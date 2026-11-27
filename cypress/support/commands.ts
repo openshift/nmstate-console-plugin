@@ -13,6 +13,8 @@ declare global {
     interface Chainable {
       login(provider?: string, username?: string, password?: string): Chainable<void>;
       logout(): Chainable<void>;
+      visitPolicyList(): Chainable<void>;
+      visitStateList(): Chainable<void>;
       byTestID(
         selector: string,
         options?: Partial<Loggable & Timeoutable & Withinable & Shadow>,
@@ -24,6 +26,11 @@ declare global {
 }
 
 const submitButton = 'button[type=submit]';
+const shellReadyTimeout = 2 * 60 * 1000;
+
+const openNetworkingNav = () => {
+  cy.contains('li[data-test="nav"]', 'Networking').click();
+};
 
 Cypress.Commands.add('login', (provider, username, password) => {
   // Check if auth is disabled (for a local development environment).
@@ -32,11 +39,6 @@ Cypress.Commands.add('login', (provider, username, password) => {
   cy.window().then((win: ConsoleWindowType) => {
     if (win.SERVER_FLAGS?.authDisabled) {
       cy.log('skipping login, console is running with auth disabled');
-
-      cy.contains('li[data-test="nav"]', 'Networking').click();
-      cy.contains('*[data-test-id="policy-nav-list"]', 'NodeNetworkConfigurationPolicy').should(
-        'be.visible',
-      );
       return;
     }
 
@@ -53,14 +55,11 @@ Cypress.Commands.add('login', (provider, username, password) => {
     });
 
     cy.get('#inputUsername').type(username || KUBEADMIN_USERNAME);
-    cy.get('#inputPassword').type(password || Cypress.env('KUBEADMIN_PASSWORD'));
+    cy.get('#inputPassword').type(password || Cypress.env('KUBEADMIN_PASSWORD'), { log: false });
     cy.get(submitButton).click();
-    // wait for virtualization page
 
-    cy.contains('li[data-test="nav"]', 'Networking').click();
-    cy.contains('*[data-test-id="policy-nav-list"]', 'NodeNetworkConfigurationPolicy').should(
-      'be.visible',
-    );
+    cy.url({ timeout: shellReadyTimeout }).should('include', 'console-openshift-console');
+    cy.byTestID('user-dropdown', { timeout: shellReadyTimeout }).should('be.visible');
   });
 });
 
@@ -77,6 +76,18 @@ Cypress.Commands.add('logout', () => {
     cy.byTestID('log-out').click({ force: true });
     cy.byLegacyTestID('login').should('be.visible');
   });
+});
+
+Cypress.Commands.add('visitPolicyList', () => {
+  openNetworkingNav();
+  cy.get('[data-test-id="policy-nav-list"]').click();
+  cy.contains('h1', 'NodeNetworkConfigurationPolicy').should('be.visible');
+});
+
+Cypress.Commands.add('visitStateList', () => {
+  openNetworkingNav();
+  cy.get('[data-test-id="state-nav-list"]').click();
+  cy.contains('h1', 'NodeNetworkState').should('be.visible');
 });
 
 Cypress.Commands.add('byTestID', (selector, options) =>
