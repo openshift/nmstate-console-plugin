@@ -26,5 +26,7 @@ export const initI18n = (translations: Record<string, string>): void => {
     nsSeparator: '~',
     react: { useSuspense: false },
     resources: { en: { [NAMESPACE]: translations } },
+    // Locize promo goes to console.info and would otherwise clutter every Jest run.
+    showSupportNotice: false,
   });
 };

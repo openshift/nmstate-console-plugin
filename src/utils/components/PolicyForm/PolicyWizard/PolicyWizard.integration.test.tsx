@@ -5,7 +5,8 @@ import recordedUplinkPolicy from 'src/__mocks__/integration/recordings/policy-up
 
 import { describe, expect, it, jest } from '@jest/globals';
 import type { V1NodeNetworkConfigurationPolicy } from '@kubevirt-ui-ext/kubevirt-api/nmstate';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 
 import PolicyWizard from './PolicyWizard';
 
@@ -35,30 +36,37 @@ describe('PolicyWizard', () => {
     render(<Harness onSubmit={jest.fn()} />);
 
     const nextButton = await screen.findByRole('button', { name: 'Next' });
-    expect(nextButton.hasAttribute('disabled')).toBe(true);
+    expect(nextButton).toBeDisabled();
 
-    fireEvent.change(document.querySelector<HTMLInputElement>('#physical-network-name'), {
-      target: { value: 'physnet-lab' },
-    });
+    const physicalNetworkName = document.querySelector<HTMLInputElement>('#physical-network-name');
+    await userEvent.clear(physicalNetworkName);
+    await userEvent.type(physicalNetworkName, 'physnet-lab');
 
-    await waitFor(() => expect(nextButton.hasAttribute('disabled')).toBe(false));
+    await waitFor(() => expect(nextButton).not.toBeDisabled());
   });
 
   it('advances to the nodes configuration step', async () => {
     render(<Harness onSubmit={jest.fn()} />);
 
-    await waitFor(() =>
-      expect(document.querySelector<HTMLInputElement>('#physical-network-name')).toBeTruthy(),
-    );
-    fireEvent.change(document.querySelector<HTMLInputElement>('#physical-network-name'), {
-      target: { value: 'physnet-lab' },
+    const physicalNetworkName = await waitFor(() => {
+      const input = document.querySelector<HTMLInputElement>('#physical-network-name');
+      if (!input) {
+        throw new Error('The physical network name field did not render');
+      }
+      return input;
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    await userEvent.clear(physicalNetworkName);
+    await userEvent.type(physicalNetworkName, 'physnet-lab');
+    await userEvent.click(screen.getByRole('button', { name: 'Next' }));
 
-    await waitFor(() => expect(document.querySelector('#policy-name')).toBeTruthy());
-    expect((document.querySelector('#policy-name') as HTMLInputElement).value).toBe(
-      'pw-int-uplink',
-    );
+    const policyName = await waitFor(() => {
+      const input = document.querySelector<HTMLInputElement>('#policy-name');
+      if (!input) {
+        throw new Error('The policy name field did not render');
+      }
+      return input;
+    });
+    expect(policyName).toHaveValue('pw-int-uplink');
   });
 
   it('blocks the uplink step until the selected single-interface uplink is valid', async () => {
@@ -71,16 +79,15 @@ describe('PolicyWizard', () => {
       }
       return input;
     });
-    fireEvent.change(physicalNetworkName, { target: { value: 'physnet-lab' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    await userEvent.clear(physicalNetworkName);
+    await userEvent.type(physicalNetworkName, 'physnet-lab');
+    await userEvent.click(screen.getByRole('button', { name: 'Next' }));
 
-    await waitFor(() => expect(document.querySelector('#policy-name')).toBeTruthy());
-    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    await waitFor(() => expect(document.querySelector('#policy-name')).toBeInTheDocument());
+    await userEvent.click(screen.getByRole('button', { name: 'Next' }));
 
-    fireEvent.click(await screen.findByRole('radio', { name: /A single interface/ }));
+    await userEvent.click(await screen.findByRole('radio', { name: /A single interface/ }));
 
-    await waitFor(() =>
-      expect(screen.getByRole('button', { name: 'Next' }).hasAttribute('disabled')).toBe(true),
-    );
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled());
   });
 });

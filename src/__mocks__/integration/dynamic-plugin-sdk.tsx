@@ -405,6 +405,42 @@ export const useK8sWatchResources = (
 
 export const ResourceIcon = () => <span aria-hidden="true" />;
 
+export const DocumentTitle = () => null;
+
+export const HorizontalNav = ({
+  pages = [],
+  resource,
+}: {
+  pages?: Array<{
+    component: React.ComponentType<{ obj?: unknown }>;
+    href?: string;
+    name?: React.ReactNode;
+  }>;
+  resource?: unknown;
+}) => {
+  const [activeHref, setActiveHref] = useState(pages[0]?.href ?? '');
+  const activePage = pages.find((page) => page.href === activeHref) ?? pages[0];
+
+  return (
+    <div>
+      <nav aria-label="Details tabs">
+        {pages.map((page) => (
+          <button
+            aria-pressed={page.href === activePage?.href}
+            key={page.href}
+            onClick={() => setActiveHref(page.href ?? '')}
+            role="tab"
+            type="button"
+          >
+            {page.name}
+          </button>
+        ))}
+      </nav>
+      {activePage?.component ? <activePage.component obj={resource} /> : null}
+    </div>
+  );
+};
+
 /** Monaco-backed in the console; a textarea keeps the editor contract testable in jsdom. */
 export const YAMLEditor = React.forwardRef<
   HTMLTextAreaElement,

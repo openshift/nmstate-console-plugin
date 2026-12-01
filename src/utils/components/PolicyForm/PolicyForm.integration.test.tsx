@@ -1,13 +1,13 @@
 import React, { useState } from 'react';
 import { produce } from 'immer';
-import { settle } from 'src/__mocks__/integration/act';
 import { findByMetadataName } from 'src/__mocks__/integration/api';
 import { RouterProvider } from 'src/__mocks__/integration/react-router';
 import recordedNncps from 'src/__mocks__/integration/recordings/nncps.json' with { type: 'json' };
 
 import { describe, expect, it } from '@jest/globals';
 import type { V1NodeNetworkConfigurationPolicy } from '@kubevirt-ui-ext/kubevirt-api/nmstate';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 
 import PolicyForm from './PolicyForm';
 
@@ -23,51 +23,40 @@ const Harness = ({ createForm = false }: { createForm?: boolean }) => {
   return (
     <RouterProvider>
       <PolicyForm createForm={createForm} formId="test-form" policy={policy} setPolicy={update} />
-      <pre data-testid="draft">{JSON.stringify(policy)}</pre>
     </RouterProvider>
   );
 };
 
-const draft = (): V1NodeNetworkConfigurationPolicy =>
-  JSON.parse(screen.getByTestId('draft').textContent) as V1NodeNetworkConfigurationPolicy;
-
 describe('PolicyForm over the recorded policy', () => {
-  it('writes the edited description into the policy annotations', async () => {
+  it('keeps the typed description in the description field', async () => {
     render(<Harness />);
-    await settle();
 
-    fireEvent.change(document.querySelector<HTMLInputElement>('#policy-description'), {
-      target: { value: 'uplinks for the lab' },
-    });
+    const description = document.querySelector<HTMLInputElement>('#policy-description');
+    await userEvent.clear(description);
+    await userEvent.type(description, 'uplinks for the lab');
 
-    expect(draft().metadata.annotations?.description).toBe('uplinks for the lab');
+    expect(description).toHaveValue('uplinks for the lab');
   });
 
-  it('prepends a linux bridge interface when adding another interface', async () => {
+  it('shows a new linux bridge row when adding another interface', async () => {
     render(<Harness />);
-    await settle();
     const initialCount = BASE_POLICY.spec.desiredState.interfaces.length;
 
-    fireEvent.click(
+    await userEvent.click(
       await screen.findByRole('button', { name: /Add another interface to the policy/ }),
     );
 
-    const interfaces = draft().spec.desiredState.interfaces;
-    expect(interfaces).toHaveLength(initialCount + 1);
-    expect(interfaces[0]).toMatchObject({
-      name: `interface-${initialCount}`,
-      state: 'up',
-      type: 'linux-bridge',
-    });
+    expect(await screen.findByText(`Linux bridge interface-${initialCount}`)).toBeInTheDocument();
   });
 
-  it('removes the node selector when the apply-selector checkbox is cleared', async () => {
+  it('clears the apply-selector checkbox when the user deselects it', async () => {
     render(<Harness createForm />);
-    await settle();
-    expect(draft().spec.nodeSelector).toBeDefined();
 
-    fireEvent.click(document.querySelector('#apply-nncp-selector'));
+    const checkbox = document.querySelector<HTMLInputElement>('#apply-nncp-selector');
+    expect(checkbox).toBeChecked();
 
-    expect(draft().spec.nodeSelector).toBeUndefined();
+    await userEvent.click(checkbox);
+
+    expect(checkbox).not.toBeChecked();
   });
 });

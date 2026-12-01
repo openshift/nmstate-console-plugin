@@ -12,7 +12,8 @@ import type {
   V1beta1NodeNetworkConfigurationEnactment,
   V1NodeNetworkConfigurationPolicy,
 } from '@kubevirt-ui-ext/kubevirt-api/nmstate';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 
 import PoliciesList from './PoliciesList';
 
@@ -73,9 +74,9 @@ describe('PoliciesList over the recorded console API payloads', () => {
     mockCluster();
     renderList();
 
-    expect(await screen.findByRole('link', { name: POLICY.metadata.name })).toBeTruthy();
-    expect(screen.getByText(`${recordedNnces.items.length} nodes`)).toBeTruthy();
-    expect(screen.getByText('Enactment states')).toBeTruthy();
+    expect(await screen.findByRole('link', { name: POLICY.metadata.name })).toBeInTheDocument();
+    expect(screen.getByText(`${recordedNnces.items.length} nodes`)).toBeInTheDocument();
+    expect(screen.getByText('Enactment states')).toBeInTheDocument();
   });
 
   it('opens the policy details page when the user clicks the policy name', async () => {
@@ -87,9 +88,9 @@ describe('PoliciesList over the recorded console API payloads', () => {
     mockCluster();
     renderRoutedList();
 
-    fireEvent.click(await screen.findByRole('link', { name: POLICY.metadata.name }));
+    await userEvent.click(await screen.findByRole('link', { name: POLICY.metadata.name }));
 
-    expect(await screen.findByText('Policy details')).toBeTruthy();
+    expect(await screen.findByText('Policy details')).toBeInTheDocument();
 
     await waitFor(() =>
       expect(requestedPaths).toEqual(
@@ -108,7 +109,7 @@ describe('PoliciesList over the recorded console API payloads', () => {
     expect((await groupFor('Network state')).textContent).toContain('up');
     expect((await groupFor('IP configuration')).textContent).toContain('None');
 
-    expect(await screen.findByText('3 available enactments')).toBeTruthy();
+    expect(await screen.findByText('3 available enactments')).toBeInTheDocument();
     expect(screen.queryByText(/pending enactments/)).toBeNull();
     expect(screen.queryByText(/failing enactments/)).toBeNull();
   });
@@ -117,15 +118,15 @@ describe('PoliciesList over the recorded console API payloads', () => {
     mockCluster();
     renderList();
 
-    fireEvent.click(await screen.findByRole('button', { name: '3 Available' }));
+    await userEvent.click(await screen.findByRole('button', { name: '3 Available' }));
 
     const drawer = await screen.findByRole('dialog');
-    expect(within(drawer).getByText('Matched nodes summary')).toBeTruthy();
+    expect(within(drawer).getByText('Matched nodes summary')).toBeInTheDocument();
     for (const name of ENACTMENT_NAMES) {
-      expect(within(drawer).getByText(name)).toBeTruthy();
+      expect(within(drawer).getByText(name)).toBeInTheDocument();
     }
 
-    fireEvent.click(within(drawer).getByRole('button', { name: ENACTMENT_NAMES[0] }));
+    await userEvent.click(within(drawer).getByRole('button', { name: ENACTMENT_NAMES[0] }));
 
     expect((await within(drawer).findAllByText('successfully reconciled')).length).toBeGreaterThan(
       0,
@@ -136,25 +137,27 @@ describe('PoliciesList over the recorded console API payloads', () => {
     mockCluster();
     renderList();
 
-    fireEvent.click(await screen.findByRole('checkbox', { name: 'Available' }));
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'Available' }));
     await waitFor(() =>
-      expect(screen.getByRole('link', { name: POLICY.metadata.name })).toBeTruthy(),
+      expect(screen.getByRole('link', { name: POLICY.metadata.name })).toBeInTheDocument(),
     );
 
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Available' }));
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Failing' }));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Available' }));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Failing' }));
 
-    expect(await screen.findByText('No NodeNetworkConfigurationPolicy found')).toBeTruthy();
+    expect(await screen.findByText('No NodeNetworkConfigurationPolicy found')).toBeInTheDocument();
   });
 
   it('starts the create form from the empty state', async () => {
     mockCluster([]);
     renderList();
 
-    expect(await screen.findByText('No NodeNetworkConfigurationPolicy found')).toBeTruthy();
+    expect(await screen.findByText('No NodeNetworkConfigurationPolicy found')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Create NodeNetworkConfigurationPolicy' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'From Form' }));
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Create NodeNetworkConfigurationPolicy' }),
+    );
+    await userEvent.click(await screen.findByRole('button', { name: 'From Form' }));
 
     await waitFor(() =>
       expect(screen.getByTestId('location').textContent).toContain(

@@ -6,7 +6,8 @@ import recordedNodes from 'src/__mocks__/integration/recordings/nodes.json' with
 import { server } from 'src/__mocks__/integration/server';
 
 import { describe, expect, it } from '@jest/globals';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 
 import NewPolicy from './NewPolicy';
 
@@ -37,12 +38,12 @@ describe('NewPolicy over the mocked console API', () => {
       </RouterProvider>,
     );
 
-    expect(await screen.findByText('Create NodeNetworkConfigurationPolicy')).toBeTruthy();
+    expect(await screen.findByText('Create NodeNetworkConfigurationPolicy')).toBeInTheDocument();
 
-    fireEvent.change(await screen.findByDisplayValue('policy-name'), {
-      target: { value: 'pw-int-form' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Create' }));
+    const nameInput = await screen.findByDisplayValue('policy-name');
+    await userEvent.clear(nameInput);
+    await userEvent.type(nameInput, 'pw-int-form');
+    await userEvent.click(screen.getByRole('button', { name: 'Create' }));
 
     await waitFor(() => expect(created).toBeDefined());
     expect(created?.metadata.name).toBe('pw-int-form');

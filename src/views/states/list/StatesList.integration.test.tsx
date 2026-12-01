@@ -1,5 +1,4 @@
 import React from 'react';
-import { settle } from 'src/__mocks__/integration/act';
 import { consoleApiPath, mockList } from 'src/__mocks__/integration/api';
 import { RouterProvider, useLocation } from 'src/__mocks__/integration/react-router';
 import recordedNns from 'src/__mocks__/integration/recordings/nns.json' with { type: 'json' };
@@ -9,20 +8,20 @@ import StatesList from 'src/views/states/list/StatesList';
 
 import { describe, expect, it } from '@jest/globals';
 import type { V1beta1NodeNetworkState } from '@kubevirt-ui-ext/kubevirt-api/nmstate';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 
 import lldpList from '../../../../cypress/fixtures/NodeNetworkStatusWithLLDP.json' with { type: 'json' };
 
 const NNS = consoleApiPath('nmstate.io', 'v1beta1', 'nodenetworkstates');
 const NODES = consoleApiPath('', 'v1', 'nodes');
 
-const renderList = async () => {
+const renderList = () => {
   render(
     <RouterProvider>
       <StatesList />
     </RouterProvider>,
   );
-  await settle();
 };
 
 const mockCluster = (states: unknown[] = recordedNns.items) => {
@@ -54,9 +53,8 @@ const chooseFilter = async (title: string) => {
     }
     return toggles;
   });
-  fireEvent.click(attributeToggle);
-  fireEvent.click(await screen.findByRole('menuitem', { name: title }));
-  await settle();
+  await userEvent.click(attributeToggle);
+  await userEvent.click(await screen.findByRole('menuitem', { name: title }));
 };
 
 const openActiveFilter = async () => {
@@ -67,8 +65,7 @@ const openActiveFilter = async () => {
     }
     return toggle;
   });
-  fireEvent.click(activeToggle);
-  await settle();
+  await userEvent.click(activeToggle);
 };
 
 /** Names rendered in the visible state rows, in DOM order. */
@@ -105,17 +102,17 @@ const LLDP_NEIGHBOUR_CHASSIS_ID = LLDP_INTERFACE.lldp.neighbors
 describe('StatesList over the recorded console API payloads', () => {
   it('shows the empty state when the cluster has no NodeNetworkState', async () => {
     mockCluster([]);
-    await renderList();
+    renderList();
 
-    expect(await screen.findByText('No NodeNetworkStates found')).toBeTruthy();
+    expect(await screen.findByText('No NodeNetworkStates found')).toBeInTheDocument();
   });
 
   it('renders one row per recorded NodeNetworkState', async () => {
     mockCluster();
-    await renderList();
+    renderList();
 
     for (const state of recordedNns.items) {
-      expect(await screen.findByText(state.metadata.name)).toBeTruthy();
+      expect(await screen.findByText(state.metadata.name)).toBeInTheDocument();
     }
   });
 
@@ -141,19 +138,19 @@ describe('StatesList over the recorded console API payloads', () => {
       </RouterProvider>,
     );
 
-    fireEvent.click(await screen.findByRole('link', { name: state.metadata.name }));
+    await userEvent.click(await screen.findByRole('link', { name: state.metadata.name }));
 
-    expect(await screen.findByText('Created at')).toBeTruthy();
+    expect(await screen.findByText('Created at')).toBeInTheDocument();
     expect(screen.getAllByText(state.metadata.name)).toHaveLength(2);
-    expect(screen.getByText('0 Annotations')).toBeTruthy();
-    expect(screen.getByText(state.metadata.creationTimestamp)).toBeTruthy();
+    expect(screen.getByText('0 Annotations')).toBeInTheDocument();
+    expect(screen.getByText(state.metadata.creationTimestamp)).toBeInTheDocument();
   });
 
   it('expands every row and groups its interfaces by type', async () => {
     mockCluster();
-    await renderList();
+    renderList();
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Expand all' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Expand all' }));
 
     const types = new Set(
       recordedNns.items
@@ -170,9 +167,9 @@ describe('StatesList over the recorded console API payloads', () => {
 
   it('opens the interface drawer from an expanded row', async () => {
     mockCluster();
-    await renderList();
+    renderList();
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Expand all' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Expand all' }));
     const interfaceButton = await waitFor(() => {
       const button = document.querySelector<HTMLButtonElement>('[data-test$="-open-drawer"]');
       if (!button) {
@@ -181,21 +178,21 @@ describe('StatesList over the recorded console API payloads', () => {
       return button;
     });
 
-    fireEvent.click(interfaceButton);
+    await userEvent.click(interfaceButton);
 
     const drawer = await screen.findByRole('dialog');
-    expect(within(drawer).getByText(interfaceButton.textContent)).toBeTruthy();
-    expect(within(drawer).getByText('Details')).toBeTruthy();
-    expect(within(drawer).getByText('LLDP')).toBeTruthy();
+    expect(within(drawer).getByText(interfaceButton.textContent)).toBeInTheDocument();
+    expect(within(drawer).getByText('Details')).toBeInTheDocument();
+    expect(within(drawer).getByText('LLDP')).toBeInTheDocument();
     expect(drawer.textContent).toContain('MAC Address');
   });
 
   it('shows LLDP neighbours in the interface drawer', async () => {
     mockList(NNS, lldpList.items);
     mockList(NODES, recordedNodes.items);
-    await renderList();
+    renderList();
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Expand all' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Expand all' }));
     const interfaceButton = await waitFor(() => {
       const button = document.querySelector<HTMLButtonElement>(
         `[data-test="ethernet-${LLDP_INTERFACE.name}-open-drawer"]`,
@@ -206,11 +203,11 @@ describe('StatesList over the recorded console API payloads', () => {
       return button;
     });
 
-    fireEvent.click(interfaceButton);
+    await userEvent.click(interfaceButton);
 
     const drawer = await screen.findByRole('dialog');
-    expect(within(drawer).getByText('Enabled')).toBeTruthy();
-    expect(within(drawer).getByText('Neighbors')).toBeTruthy();
+    expect(within(drawer).getByText('Enabled')).toBeInTheDocument();
+    expect(within(drawer).getByText('Neighbors')).toBeInTheDocument();
     // The neighbour fields render as "System Name: <value>" inside one stack item.
     expect(drawer.textContent).toContain(LLDP_NEIGHBOUR_SYSTEM_NAME);
     expect(drawer.textContent).toContain('MAC Address');
@@ -223,14 +220,14 @@ describe('StatesList over the recorded console API payloads', () => {
 
   it('sorts rows by node name', async () => {
     mockCluster();
-    await renderList();
+    renderList();
 
     const nameHeader = await screen.findByRole('button', { name: 'Name' });
-    fireEvent.click(nameHeader); // ascending
+    await userEvent.click(nameHeader); // ascending
     const ascending = document.querySelector<HTMLElement>('tbody tr');
     expect(ascending.textContent).toContain('master-0');
 
-    fireEvent.click(nameHeader); // descending
+    await userEvent.click(nameHeader); // descending
     await waitFor(() =>
       expect(document.querySelector<HTMLElement>('tbody tr').textContent).toContain('worker-2'),
     );
@@ -238,13 +235,13 @@ describe('StatesList over the recorded console API payloads', () => {
 
   it('narrows the list through the node label filter and its suggestions', async () => {
     mockCluster();
-    await renderList();
+    renderList();
 
     await chooseFilter('Node label');
-    fireEvent.change(screen.getByPlaceholderText('Search by node label (e.g. key=value)...'), {
-      target: { value: 'kubernetes.io/hostname=worker-1' },
-    });
-    fireEvent.click(
+    const input = screen.getByPlaceholderText('Search by node label (e.g. key=value)...');
+    await userEvent.clear(input);
+    await userEvent.type(input, 'kubernetes.io/hostname=worker-1');
+    await userEvent.click(
       await screen.findByRole('menuitem', { name: 'kubernetes.io/hostname=worker-1' }),
     );
 
@@ -253,13 +250,13 @@ describe('StatesList over the recorded console API payloads', () => {
 
   it('narrows the list by a bare node label key', async () => {
     mockCluster();
-    await renderList();
+    renderList();
 
     await chooseFilter('Node label');
-    fireEvent.change(screen.getByPlaceholderText('Search by node label (e.g. key=value)...'), {
-      target: { value: 'node-role.kubernetes.io/worker' },
-    });
-    fireEvent.click(
+    const input = screen.getByPlaceholderText('Search by node label (e.g. key=value)...');
+    await userEvent.clear(input);
+    await userEvent.type(input, 'node-role.kubernetes.io/worker');
+    await userEvent.click(
       await screen.findByRole('menuitem', { name: 'node-role.kubernetes.io/worker' }),
     );
 
@@ -268,11 +265,11 @@ describe('StatesList over the recorded console API payloads', () => {
 
   it('narrows the list through the interface state checkbox filter', async () => {
     mockCluster();
-    await renderList();
+    renderList();
 
     await chooseFilter('Interface state');
     await openActiveFilter();
-    fireEvent.click(await screen.findByRole('checkbox', { name: 'Down' }));
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'Down' }));
 
     // Literal names from the committed recording; re-record and update them together.
     await waitFor(() => expect(visibleStateNames()).toEqual(['worker-0', 'worker-1']));
@@ -281,22 +278,22 @@ describe('StatesList over the recorded console API payloads', () => {
   it('narrows the list to nodes with LLDP enabled', async () => {
     mockList(NNS, lldpList.items);
     mockList(NODES, recordedNodes.items);
-    await renderList();
+    renderList();
 
     await chooseFilter('LLDP');
     await openActiveFilter();
-    fireEvent.click(await screen.findByRole('checkbox', { name: 'Enabled' }));
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'Enabled' }));
 
     await waitFor(() => expect(visibleStateNames()).toEqual([LLDP_STATE_NAME]));
   });
 
   it('keeps nodes whose interfaces have LLDP disabled', async () => {
     mockCluster();
-    await renderList();
+    renderList();
 
     await chooseFilter('LLDP');
     await openActiveFilter();
-    fireEvent.click(await screen.findByRole('checkbox', { name: 'Disabled' }));
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'Disabled' }));
 
     await waitFor(() =>
       expect(visibleStateNames()).toEqual(recordedNns.items.map((state) => state.metadata.name)),
@@ -306,12 +303,12 @@ describe('StatesList over the recorded console API payloads', () => {
   it('matches an LLDP neighbour VLAN name', async () => {
     mockList(NNS, lldpList.items);
     mockList(NODES, recordedNodes.items);
-    await renderList();
+    renderList();
 
     await chooseFilter('LLDP VLAN name');
-    fireEvent.change(await screen.findByPlaceholderText('Search by VLAN name...'), {
-      target: { value: 'vlan-1000' },
-    });
+    const input = await screen.findByPlaceholderText('Search by VLAN name...');
+    await userEvent.clear(input);
+    await userEvent.type(input, 'vlan-1000');
 
     await waitFor(() => expect(visibleStateNames()).toEqual([LLDP_STATE_NAME]));
   });
@@ -319,12 +316,12 @@ describe('StatesList over the recorded console API payloads', () => {
   it('matches an LLDP neighbour system name', async () => {
     mockList(NNS, lldpList.items);
     mockList(NODES, recordedNodes.items);
-    await renderList();
+    renderList();
 
     await chooseFilter('LLDP system name');
-    fireEvent.change(await screen.findByPlaceholderText('Search by LLDP system name...'), {
-      target: { value: LLDP_NEIGHBOUR_SYSTEM_NAME.slice(0, 10) },
-    });
+    const input = await screen.findByPlaceholderText('Search by LLDP system name...');
+    await userEvent.clear(input);
+    await userEvent.type(input, LLDP_NEIGHBOUR_SYSTEM_NAME.slice(0, 10));
 
     await waitFor(() => expect(visibleStateNames()).toEqual([LLDP_STATE_NAME]));
   });

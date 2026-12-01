@@ -42,9 +42,10 @@ Two consequences of that runtime:
   it, so `src/__mocks__/integration/nodeGlobals.ts` supplies it through `setupFiles`.
 - `@patternfly` packages are CommonJS-typed but ship ESM sources, and the CommonJS build of
   `@patternfly/react-data-view` requires `react-tokens/dist/esm/*`; that scope is transformed
-  instead of loaded as-is, and ts-jest emits each file in the format Jest loads it in. Fixtures
-  and other JSON import with `with { type: 'json' }`, since Jest treats a bare JSON import as
-  deprecated under ESM.
+  instead of loaded as-is, and ts-jest emits each file in the format Jest loads it in. Style
+  imports map to `src/__mocks__/integration/style-mock.cjs` (CommonJS) so PatternFly's
+  `require()` of stylesheets does not hit a require(esm) cycle. Fixtures and other JSON import
+  with `with { type: 'json' }`, since Jest treats a bare JSON import as deprecated under ESM.
 
 ```bash
 npm run test:integration   # Integration project only
@@ -55,14 +56,18 @@ Payloads come from `src/__mocks__/integration/recordings/*.json`, recorded from 
 cluster, never hand-written. `paths.ts` holds `consoleApiPath` and the baseline empty-list
 handlers for `nodes`, `nodenetworkconfigurationpolicies`,
 `nodenetworkconfigurationenactments` and `nodenetworkstates`, so an ambient watch answers
-empty instead of failing; `onUnhandledFrame: 'error'` keeps anything outside those four
-loud.
+empty instead of failing; a request outside those four is recorded and fails its test.
+`harness.integration.test.tsx` and `i18n.integration.test.tsx` pin the shim/MSW path and
+the English catalog so a missing plural or broken watch cannot slip through quietly.
 
-Menus, drawers and the state-list filters are driven through the real PatternFly controls;
-assert what the user sees, not component props. The policy-list filter is the exception: the
-SDK double renders `ListPageFilter` as plain checkboxes. A healthy run prints no console
-output — a React, PatternFly, MSW or YAML warning is a defect in the test or the markup, not
-background noise.
+Menus, drawers and the state-list filters are driven through `@testing-library/user-event`
+clicks and typing against the real PatternFly controls; assert what the user sees with
+jest-dom matchers (`toBeInTheDocument`, `toBeDisabled`, `toHaveValue`, …), not component
+props or draft-JSON probes. Wait with `findBy*` / `waitFor` — there is no `settle` helper.
+The policy-list filter is the exception: the SDK double renders `ListPageFilter` as plain
+checkboxes. A healthy run prints no console output — `setup.ts` captures `console.warn` /
+`console.error` and fails if either fired, so a React, PatternFly, MSW or YAML warning is a
+defect in the test or the markup, not background noise.
 
 ## Re-recording fixtures
 
