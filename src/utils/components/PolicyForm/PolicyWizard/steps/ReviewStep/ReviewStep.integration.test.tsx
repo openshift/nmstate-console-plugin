@@ -6,7 +6,8 @@ import { server } from 'src/__mocks__/integration/server';
 
 import { describe, expect, it, jest } from '@jest/globals';
 import type { V1NodeNetworkConfigurationPolicy } from '@kubevirt-ui-ext/kubevirt-api/nmstate';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 
 import ReviewStep from './ReviewStep';
 
@@ -35,15 +36,18 @@ describe('ReviewStep', () => {
       />,
     );
 
-    fireEvent.click(await screen.findByRole('switch', { name: /Edit YAML/ }));
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('switch', { name: /Edit YAML/ }));
 
     const editor = (await screen.findByTestId('yaml-editor')) as HTMLTextAreaElement;
-    fireEvent.change(editor, {
-      target: {
-        value: editor.value.replace("name: 'pw-int-settings'", "name: 'pw-int-settings-edited'"),
-      },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    const editedYaml = editor.value.replace(
+      "name: 'pw-int-settings'",
+      "name: 'pw-int-settings-edited'",
+    );
+    await user.click(editor);
+    await user.clear(editor);
+    await user.paste(editedYaml);
+    await user.click(screen.getByRole('button', { name: 'Save' }));
 
     await waitFor(() => expect(body).toBeDefined());
     expect(query).toContain('dryRun=All');

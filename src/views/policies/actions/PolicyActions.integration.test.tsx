@@ -9,7 +9,8 @@ import { server } from 'src/__mocks__/integration/server';
 
 import { afterEach, describe, expect, it } from '@jest/globals';
 import type { V1NodeNetworkConfigurationPolicy } from '@kubevirt-ui-ext/kubevirt-api/nmstate';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 
 import PolicyActions from './PolicyActions';
 
@@ -45,20 +46,21 @@ describe('PolicyActions', () => {
 
     renderActions();
 
-    fireEvent.click(screen.getByRole('button'));
+    await userEvent.click(screen.getByRole('button'));
 
     const deleteItem = await screen.findByRole('menuitem', { name: /^Delete/ });
-    expect(screen.getByRole('menuitem', { name: /^Edit/ })).toBeTruthy();
-    fireEvent.click(deleteItem);
+    expect(screen.getByRole('menuitem', { name: /^Edit/ })).toBeInTheDocument();
+    await userEvent.click(deleteItem);
 
     const deleteButton = await screen.findByRole('button', { name: 'Delete' });
-    fireEvent.change(screen.getByLabelText('Enter name'), { target: { value: 'wrong-name' } });
-    expect(deleteButton.hasAttribute('disabled')).toBe(true);
+    const nameInput = screen.getByLabelText('Enter name');
+    await userEvent.clear(nameInput);
+    await userEvent.type(nameInput, 'wrong-name');
+    expect(deleteButton).toBeDisabled();
 
-    fireEvent.change(screen.getByLabelText('Enter name'), {
-      target: { value: POLICY.metadata.name },
-    });
-    fireEvent.click(deleteButton);
+    await userEvent.clear(nameInput);
+    await userEvent.type(nameInput, POLICY.metadata.name);
+    await userEvent.click(deleteButton);
 
     await waitFor(() =>
       expect(deletedPath).toBe(
@@ -78,10 +80,10 @@ describe('PolicyActions', () => {
 
     renderActions(EDITABLE_POLICY);
 
-    fireEvent.click(screen.getByRole('button'));
-    fireEvent.click(await screen.findByRole('menuitem', { name: /^Edit/ }));
+    await userEvent.click(screen.getByRole('button'));
+    await userEvent.click(await screen.findByRole('menuitem', { name: /^Edit/ }));
 
-    expect(await screen.findByText('Edit NodeNetworkConfigurationPolicy')).toBeTruthy();
+    expect(await screen.findByText('Edit NodeNetworkConfigurationPolicy')).toBeInTheDocument();
 
     const description = await waitFor(() => {
       const input = document.querySelector<HTMLInputElement>('#policy-description');
@@ -90,8 +92,9 @@ describe('PolicyActions', () => {
       }
       return input;
     });
-    fireEvent.change(description, { target: { value: 'edited from the list kebab' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await userEvent.clear(description);
+    await userEvent.type(description, 'edited from the list kebab');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     await waitFor(() => expect(updated).toBeDefined());
     expect(updated?.metadata.annotations?.description).toBe('edited from the list kebab');
@@ -104,11 +107,9 @@ describe('PolicyActions', () => {
     setAccessReview([false, true]);
 
     renderActions();
-    fireEvent.click(screen.getByRole('button'));
+    await userEvent.click(screen.getByRole('button'));
 
-    await waitFor(() =>
-      expect(screen.getByRole('menuitem', { name: /^Edit/ }).hasAttribute('disabled')).toBe(true),
-    );
-    expect(screen.getByRole('menuitem', { name: /^Delete/ }).hasAttribute('disabled')).toBe(true);
+    await waitFor(() => expect(screen.getByRole('menuitem', { name: /^Edit/ })).toBeDisabled());
+    expect(screen.getByRole('menuitem', { name: /^Delete/ })).toBeDisabled();
   });
 });

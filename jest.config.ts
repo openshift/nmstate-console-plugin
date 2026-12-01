@@ -75,6 +75,9 @@ const config: Config.InitialOptions = {
         '<rootDir>/src/__mocks__/integration/i18n.ts',
       ],
       moduleNameMapper: {
+        // PatternFly's CommonJS builds require() stylesheets inside a cycle; an ESM
+        // mock there is a require(esm) cycle Node rejects. Keep the style stub CJS.
+        '\\.(css|less|scss)$': '<rootDir>/src/__mocks__/integration/style-mock.cjs',
         // Images import as URL strings (`<img src={illustration} />`), as webpack does.
         '\\.svg$': '<rootDir>/src/__mocks__/integration/svg.ts',
         // Telemetry reports "enabled" so the product does not warn about a missing console.

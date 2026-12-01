@@ -7,7 +7,8 @@ import { server } from 'src/__mocks__/integration/server';
 
 import { describe, expect, it, jest } from '@jest/globals';
 import type { V1NodeNetworkConfigurationPolicy } from '@kubevirt-ui-ext/kubevirt-api/nmstate';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 
 import DeleteModal from './DeleteModal';
 
@@ -29,10 +30,12 @@ describe('DeleteModal over the recorded policy', () => {
     renderModal(jest.fn());
 
     const deleteButton = await screen.findByRole('button', { name: 'Delete' });
-    expect(deleteButton.hasAttribute('disabled')).toBe(true);
+    expect(deleteButton).toBeDisabled();
 
-    fireEvent.change(screen.getByLabelText('Enter name'), { target: { value: 'wrong' } });
-    expect(deleteButton.hasAttribute('disabled')).toBe(true);
+    const nameInput = screen.getByLabelText('Enter name');
+    await userEvent.clear(nameInput);
+    await userEvent.type(nameInput, 'wrong');
+    expect(deleteButton).toBeDisabled();
   });
 
   it('deletes the policy through the console proxy once confirmed', async () => {
@@ -47,10 +50,10 @@ describe('DeleteModal over the recorded policy', () => {
     const closeModal = jest.fn();
     renderModal(closeModal);
 
-    fireEvent.change(await screen.findByLabelText('Enter name'), {
-      target: { value: POLICY.metadata.name },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    const nameInput = await screen.findByLabelText('Enter name');
+    await userEvent.clear(nameInput);
+    await userEvent.type(nameInput, POLICY.metadata.name);
+    await userEvent.click(screen.getByRole('button', { name: 'Delete' }));
 
     await waitFor(() =>
       expect(requestedPath).toBe(

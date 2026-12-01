@@ -7,7 +7,8 @@ import { server } from 'src/__mocks__/integration/server';
 
 import { describe, expect, it, jest } from '@jest/globals';
 import type { V1NodeNetworkConfigurationPolicy } from '@kubevirt-ui-ext/kubevirt-api/nmstate';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 
 import EditModal from './EditModal';
 
@@ -34,11 +35,12 @@ describe('EditModal over the recorded policy', () => {
       </RouterProvider>,
     );
 
-    expect(await screen.findByText('Edit NodeNetworkConfigurationPolicy')).toBeTruthy();
+    expect(await screen.findByText('Edit NodeNetworkConfigurationPolicy')).toBeInTheDocument();
 
     const description = document.querySelector<HTMLInputElement>('#policy-description');
-    fireEvent.change(description, { target: { value: 'edited description' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await userEvent.clear(description);
+    await userEvent.type(description, 'edited description');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     await waitFor(() => expect(updated).toBeDefined());
     expect(updated?.metadata.annotations?.description).toBe('edited description');

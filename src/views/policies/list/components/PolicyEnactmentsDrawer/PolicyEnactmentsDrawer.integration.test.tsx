@@ -9,7 +9,8 @@ import type {
   V1beta1NodeNetworkConfigurationEnactment,
   V1NodeNetworkConfigurationPolicy,
 } from '@kubevirt-ui-ext/kubevirt-api/nmstate';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 
 import PolicyEnactmentsDrawer from './PolicyEnactmentsDrawer';
 
@@ -32,18 +33,20 @@ describe('PolicyEnactmentsDrawer over the recorded enactments', () => {
     );
 
     const drawer = await screen.findByRole('dialog');
-    expect(within(drawer).getByText('Matched nodes summary')).toBeTruthy();
+    expect(within(drawer).getByText('Matched nodes summary')).toBeInTheDocument();
     for (const enactment of ENACTMENTS) {
-      expect(within(drawer).getByText(enactment.metadata.name)).toBeTruthy();
+      expect(within(drawer).getByText(enactment.metadata.name)).toBeInTheDocument();
     }
 
-    fireEvent.click(within(drawer).getByRole('button', { name: ENACTMENTS[0].metadata.name }));
+    await userEvent.click(
+      within(drawer).getByRole('button', { name: ENACTMENTS[0].metadata.name }),
+    );
 
     expect((await within(drawer).findAllByText('successfully reconciled')).length).toBeGreaterThan(
       0,
     );
 
-    fireEvent.click(within(drawer).getByRole('button', { name: 'Close' }));
+    await userEvent.click(within(drawer).getByRole('button', { name: 'Close' }));
 
     await waitFor(() => expect(onClose).toHaveBeenCalled());
   });

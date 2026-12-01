@@ -8,7 +8,8 @@ import { server } from 'src/__mocks__/integration/server';
 
 import { describe, expect, it, jest } from '@jest/globals';
 import type { V1NodeNetworkConfigurationPolicy } from '@kubevirt-ui-ext/kubevirt-api/nmstate';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 
 import CreatePolicyDrawer from './CreatePolicyDrawer';
 
@@ -42,37 +43,42 @@ describe('CreatePolicyDrawer', () => {
     renderDrawer();
 
     // Network identity: the step is blocked until the physical network name is set.
-    await waitFor(() =>
-      expect(document.querySelector<HTMLInputElement>('#physical-network-name')).toBeTruthy(),
-    );
-    expect(nextButton().hasAttribute('disabled')).toBe(true);
-    fireEvent.change(document.querySelector<HTMLInputElement>('#physical-network-name'), {
-      target: { value: 'physnet-lab' },
+    const physicalNetworkName = await waitFor(() => {
+      const input = document.querySelector<HTMLInputElement>('#physical-network-name');
+      if (!input) {
+        throw new Error('The physical network name field did not render');
+      }
+      return input;
     });
-    fireEvent.click(nextButton());
+    expect(nextButton()).toBeDisabled();
+    await userEvent.clear(physicalNetworkName);
+    await userEvent.type(physicalNetworkName, 'physnet-lab');
+    await userEvent.click(nextButton());
 
     // Nodes configuration.
-    await waitFor(() => expect(document.querySelector('#policy-name')).toBeTruthy());
-    fireEvent.change(document.querySelector<HTMLInputElement>('#policy-description'), {
-      target: { value: 'created by the integration test' },
-    });
-    fireEvent.click(nextButton());
+    await waitFor(() => expect(document.querySelector('#policy-name')).toBeInTheDocument());
+    const description = document.querySelector<HTMLInputElement>('#policy-description');
+    await userEvent.clear(description);
+    await userEvent.type(description, 'created by the integration test');
+    await userEvent.click(nextButton());
 
     // Uplink connection: br-ex is the default, so the settings step is skipped.
     await waitFor(() =>
-      expect(document.querySelector('#uplink-connection-radio-brex')).toBeTruthy(),
+      expect(document.querySelector('#uplink-connection-radio-brex')).toBeInTheDocument(),
     );
-    fireEvent.click(nextButton());
+    await userEvent.click(nextButton());
 
     // Review and create.
     await waitFor(() =>
-      expect(document.querySelector('[data-test-id="review-physical-network-name"]')).toBeTruthy(),
+      expect(
+        document.querySelector('[data-test-id="review-physical-network-name"]'),
+      ).toBeInTheDocument(),
     );
     expect(
       document.querySelector('[data-test-id="review-physical-network-name"]').textContent,
     ).toContain('physnet-lab');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Create network' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Create network' }));
 
     await waitFor(() => expect(created).toBeDefined());
     expect(created.metadata.name).toMatch(/^policy-/);

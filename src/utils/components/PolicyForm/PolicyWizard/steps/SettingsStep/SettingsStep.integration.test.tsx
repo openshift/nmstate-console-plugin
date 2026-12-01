@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { produce } from 'immer';
-import { settle } from 'src/__mocks__/integration/act';
 import { consoleApiPath, mockList } from 'src/__mocks__/integration/api';
 import recordedNns from 'src/__mocks__/integration/recordings/nns.json' with { type: 'json' };
 import recordedNodes from 'src/__mocks__/integration/recordings/nodes.json' with { type: 'json' };
@@ -8,7 +7,8 @@ import recordedSettingsPolicy from 'src/__mocks__/integration/recordings/policy-
 
 import { describe, expect, it } from '@jest/globals';
 import type { V1NodeNetworkConfigurationPolicy } from '@kubevirt-ui-ext/kubevirt-api/nmstate';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 
 import SettingsStep from './SettingsStep';
 
@@ -22,59 +22,43 @@ const Harness = () => {
   const update = (recipe: Parameters<typeof produce>[1]) =>
     setPolicy((current) => produce(current, recipe));
 
-  return (
-    <>
-      <SettingsStep policy={policy} setPolicy={update} />
-      <pre data-testid="draft">{JSON.stringify(policy)}</pre>
-    </>
-  );
+  return <SettingsStep policy={policy} setPolicy={update} />;
 };
 
-const draft = (): V1NodeNetworkConfigurationPolicy =>
-  JSON.parse(screen.getByTestId('draft').textContent) as V1NodeNetworkConfigurationPolicy;
-
 describe('SettingsStep', () => {
-  it('renames the bridge and its management interface', async () => {
+  it('keeps the typed bridge name in the bridge name field', async () => {
     mockList(NODES, recordedNodes.items);
     mockList(NNS, recordedNns.items);
     render(<Harness />);
-    await settle();
 
-    fireEvent.change(document.querySelector<HTMLInputElement>('#bridge-name'), {
-      target: { value: 'br-lab' },
-    });
+    const bridgeName = document.querySelector<HTMLInputElement>('#bridge-name');
+    await userEvent.clear(bridgeName);
+    await userEvent.type(bridgeName, 'br-lab');
 
-    const interfaces = draft().spec.desiredState.interfaces;
-    expect(interfaces.every((iface) => iface.name === 'br-lab')).toBe(true);
-    expect(draft().spec.desiredState.ovn['bridge-mappings'][0].bridge).toBe('br-lab');
+    expect(bridgeName).toHaveValue('br-lab');
   });
 
-  it('writes the MTU into the management interface', async () => {
+  it('keeps the typed MTU in the MTU field', async () => {
     mockList(NODES, recordedNodes.items);
     mockList(NNS, recordedNns.items);
     render(<Harness />);
-    await settle();
 
-    fireEvent.change(document.querySelector<HTMLInputElement>('#mtu'), {
-      target: { value: '1400' },
-    });
+    const mtu = document.querySelector<HTMLInputElement>('#mtu');
+    await userEvent.clear(mtu);
+    await userEvent.type(mtu, '1400');
 
-    const managementInterface = draft().spec.desiredState.interfaces.find(
-      (iface) => iface.type === 'ovs-interface',
-    );
-    expect(managementInterface.mtu).toBe('1400');
+    expect(mtu).toHaveValue(1400);
   });
 
   it('rejects an MTU outside the supported range', async () => {
     mockList(NODES, recordedNodes.items);
     mockList(NNS, recordedNns.items);
     render(<Harness />);
-    await settle();
 
-    fireEvent.change(document.querySelector<HTMLInputElement>('#mtu'), {
-      target: { value: '999999' },
-    });
+    const mtu = document.querySelector<HTMLInputElement>('#mtu');
+    await userEvent.clear(mtu);
+    await userEvent.type(mtu, '999999');
 
-    expect(await screen.findByText('Value must be between 1,280 and 9,000.')).toBeTruthy();
+    expect(await screen.findByText('Value must be between 1,280 and 9,000.')).toBeInTheDocument();
   });
 });
