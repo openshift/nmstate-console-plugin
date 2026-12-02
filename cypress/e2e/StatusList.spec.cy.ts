@@ -15,7 +15,7 @@ describe('NodeNetworkState list', () => {
       fixture: 'NodeNetworkStatusEmpty.json',
     }).as('getStatuses');
 
-    cy.visit('/k8s/cluster/nmstate.io~v1beta1~NodeNetworkState');
+    cy.visitStateList();
 
     cy.wait(['@getStatuses'], { timeout: 40000 });
 
@@ -31,7 +31,7 @@ describe('NodeNetworkState list', () => {
       const nns = nnsResponse.items[0];
       const iface = nns.status.currentState.interfaces[0];
 
-      cy.visit('/k8s/cluster/nmstate.io~v1beta1~NodeNetworkState');
+      cy.visitStateList();
 
       cy.wait(['@getStatuses'], { timeout: 40000 });
 
@@ -59,7 +59,7 @@ describe('NodeNetworkState list', () => {
       const nns = nnsResponse.items[0];
       const iface = nns.status.currentState.interfaces.find((iface) => iface.lldp?.enabled);
 
-      cy.visit('/k8s/cluster/nmstate.io~v1beta1~NodeNetworkState');
+      cy.visitStateList();
 
       cy.wait(['@getStatuses'], { timeout: 40000 });
 
