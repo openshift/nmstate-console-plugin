@@ -126,38 +126,6 @@ oc patch consoles.operator.openshift.io cluster \
   --patch '{ "spec": { "plugins": ["nmstate-console-plugin"] } }' --type=merge
 ```
 
-## Deployment on cluster with Helm
-
-A [Helm](https://helm.sh) chart is available to deploy the plugin to an OpenShift environment.
-
-Install the chart using the name of the plugin as the Helm release name into a new or existing namespace (openshift-nmstate by default) parameter and providing the location of the image within the `image` parameter by using the following command:
-
-```shell
-helm upgrade -i  nmstate-console-plugin deployment/nmstate-console-plugin -n openshift-nmstate --create-namespace
-```
-
-By default helm will use `quay.io/nmstate/nmstate-console-plugin:latest` as the console plugin image.
-If you desire, you can change the image with the `--set image=IMAGE_NAME` parameter
-
-Consult the chart [values](deployment/nmstate-console-plugin/values.yaml) file for the full set of supported parameters.
-
-### If you don't have other console plugins installed
-
-```sh
-oc patch consoles.operator.openshift.io cluster \
-  --patch '{ "spec": { "plugins": ["nmstate-console-plugin"] } }' --type=merge
-```
-
-### If you have other console plugins
-
-```sh
-oc patch consoles.operator.openshift.io cluster \
-  --patch '[{ "op": "add", "path": "/spec/plugins/-", "value": "nmstate-console-plugin" }]'  --type="json"
-```
-
-NOTE: When deploying on OpenShift 4.10, it is recommended to add the parameter `--set plugin.securityContext.enabled=false` which will omit configurations related to Pod Security.
-
-
 ## Testing
 
 ```bash
@@ -172,3 +140,17 @@ network access. Integration tests (`src/**/*.integration.test.{ts,tsx}`) render 
 component tree and let MSW answer the console-proxy requests with Kubernetes fixtures. The
 three test layers, the integration harness and the fixture re-record procedure are described
 in [docs/testing.md](docs/testing.md).
+
+## Learn more
+
+| Reference                                                                       |                                                                           |
+| ------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| [NMState](https://github.com/nmstate/nmstate/)                                  |                                                                           |
+| [Openshift web console](https://github.com/openshift/console)                   | Openshift web console is a web based user interface for Openshift.        |
+| [OpenShift Dynamic Plugin SDK](https://github.com/openshift/dynamic-plugin-sdk) | Dynamic plugin SDK for Openshift user interfaces.                         |
+| [NMState documentation](https://nmstate.io/)                                    | Usage documentation for nmstate configuration                             |
+| [Patternfly](https://www.patternfly.org/)                                       | Open source design system used for Openshift user interfaces development. |
+
+## Credit
+
+Inspired by: [forklift console plugin](https://github.com/kubev2v/forklift-console-plugin)
