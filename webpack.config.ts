@@ -35,12 +35,13 @@ const config: WebpackConfiguration & {
     rules: [
       {
         test: /\.(jsx?|tsx?)$/,
-        exclude: /node_modules/,
+        exclude: [/node_modules/, /\.(test|spec|integration\.test)\.[jt]sx?$/, /\/__mocks__\//],
         use: [
           {
             loader: 'ts-loader',
             options: {
               configFile: pathTo('tsconfig.json'),
+              onlyCompileBundledFiles: true,
             },
           },
         ],
