@@ -21,7 +21,7 @@ cd nmstate-console-plugin
 # edit the code
 
 # start a develoment server on port 9443
-npm run dev --port 9443 \
+npm run dev -- --port 9443 \
   --server-type https \
   --server-options-key /var/serving-cert/tls.key \
   --server-options-cert /var/serving-cert/tls.crt
@@ -36,7 +36,7 @@ nmstate-console-plugin development require web development tools, and a kubernet
 | requirements                                       |                                                                                      |
 | -------------------------------------------------- | ------------------------------------------------------------------------------------ |
 | [nodejs](https://nodejs.org/)                      | JavaScript runtime environment                                                       |
-| npm                                                | package manager for nodejs                                                           |
+| [npm](https://www.npmjs.com/)                      | package manager for nodejs (comes with nodejs)                                       |
 | [kubernetes]()                                     | An [Openshift](<(https://www.openshift.com/)>) or kubernetes cluster for development |
 | [kubectl](https://kubernetes.io/docs/tasks/tools/) | The Kubernetes command-line tool                                                     |
 
@@ -156,6 +156,21 @@ oc patch consoles.operator.openshift.io cluster \
 ```
 
 NOTE: When deploying on OpenShift 4.10, it is recommended to add the parameter `--set plugin.securityContext.enabled=false` which will omit configurations related to Pod Security.
+
+## Testing
+
+```bash
+npm test                 # Jest unit + integration tests
+npm run test:coverage    # Jest with coverage report
+npm run cypress          # Cypress e2e (headless Chrome)
+npm run cypress:open     # Cypress interactive mode
+```
+
+Unit tests (`src/**/*.{test,spec}.{ts,tsx}`, excluding `*.integration.test.*`) run without
+network access. Integration tests (`src/**/*.integration.test.{ts,tsx}`) render the real
+component tree and let MSW answer the console-proxy requests with Kubernetes fixtures. The
+three test layers, the integration harness and the fixture re-record procedure are described
+in [docs/testing.md](docs/testing.md).
 
 ## Learn more
 
