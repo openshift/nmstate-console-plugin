@@ -2,7 +2,6 @@
 
 import * as path from 'path';
 
-import CopyPlugin from 'copy-webpack-plugin';
 import svgToMiniDataURI from 'mini-svg-data-uri';
 import { TsconfigPathsPlugin } from 'tsconfig-paths-webpack-plugin';
 import { type Configuration as WebpackConfiguration, EnvironmentPlugin } from 'webpack';
@@ -102,9 +101,6 @@ const config: WebpackConfiguration & {
     new DynamicConsoleRemotePlugin({
       pluginMetadata,
       extensions,
-    }),
-    new CopyPlugin({
-      patterns: [{ from: '../locales', to: '../dist/locales' }],
     }),
     new EnvironmentPlugin({
       NODE_ENV: isProd ? 'production' : 'development',

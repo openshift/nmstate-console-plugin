@@ -23,19 +23,19 @@ jobs:
         uses: actions/setup-node@v7
         with:
           node-version: 24
-          cache: yarn
+          cache: npm
 
       - name: Install dependencies
-        run: yarn install --frozen-lockfile --ignore-scripts
+        run: npm ci --ignore-scripts --no-audit --no-fund
 
       - name: Lint
-        run: yarn lint
+        run: npm run lint
 
       - name: Check i18n
-        run: yarn i18n:check
+        run: npm run i18n:check
 
       - name: Test
-        run: yarn test:coverage
+        run: npm run test:coverage
 
       - name: Build
-        run: yarn build
+        run: npm run build
