@@ -25,11 +25,19 @@ const shared: Config.InitialOptions = {
   testEnvironment: 'jest-environment-jsdom',
   modulePaths: ['<rootDir>'],
   moduleFileExtensions: ['js', 'jsx', 'ts', 'tsx', 'mjs', 'cjs'],
-  coveragePathIgnorePatterns: ['/node_modules/', '/src/nmstate-types/'],
 };
 
 // Sync object
 const config: Config.InitialOptions = {
+  // Whole-source coverage: include every production file even if a suite never imports it.
+  collectCoverageFrom: [
+    'src/**/*.{ts,tsx}',
+    '!src/**/*.{test,spec}.{ts,tsx}',
+    '!src/**/__mocks__/**',
+    '!src/**/*.d.ts',
+    '!src/nmstate-types/**',
+    '!src/webpack/**',
+  ],
   projects: [
     {
       ...shared,

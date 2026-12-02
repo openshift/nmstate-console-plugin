@@ -14,10 +14,7 @@ const namespace = 'plugin__nmstate-console-plugin';
 describe('english catalog', () => {
   test('catalog text resolves instead of the key', () => {
     expect(i18next.hasResourceBundle('en', namespace)).toBe(true);
-    expect(i18next.t('Policy details')).toBe('Policy details');
-    expect(i18next.t('{{annotationsCount}} Annotations', { annotationsCount: 0 })).toBe(
-      '0 Annotations',
-    );
+    expect(i18next.t('Explore {{kind}} list', { kind: 'Pod' })).toBe('Explore Pod list');
   });
 
   test('Trans renders catalog text instead of the key', () => {
