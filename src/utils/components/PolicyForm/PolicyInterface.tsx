@@ -10,7 +10,6 @@ import {
   Select,
   SelectOption,
   SelectVariant,
-  Text,
   TextInput,
 } from '@patternfly/react-core';
 import { HelpIcon } from '@patternfly/react-icons';
@@ -216,7 +215,7 @@ const PolicyInterface: FC<PolicyInterfaceProps> = ({
         <FormGroup fieldId={`policy-interface-stp-${id}`}>
           <Checkbox
             label={
-              <Text>
+              <span>
                 {t('Enable STP')}{' '}
                 {editForm && (
                   <Popover
@@ -226,7 +225,7 @@ const PolicyInterface: FC<PolicyInterfaceProps> = ({
                     <HelpIcon />
                   </Popover>
                 )}
-              </Text>
+              </span>
             }
             id={`policy-interface-stp-${id}`}
             isChecked={policyInterface?.bridge?.options?.stp?.enabled}
