@@ -32,7 +32,7 @@ const CopyMAC: React.FC<CopyMACProps> = ({ id, policyInterface, onInterfaceChang
 
         <FormGroup label={t('Port name')} fieldId={`copy-mac-port-${id}`}>
           <TextInput
-            value={policyInterface?.['copy-mac-from']}
+            value={policyInterface?.['copy-mac-from'] ?? ''}
             type="text"
             id={`policy-interface-copy-mac-from-${id}`}
             onChange={onPortChange}

@@ -21,7 +21,7 @@ cd nmstate-console-plugin
 # edit the code
 
 # start a develoment server on port 9443
-yarn dev --port 9443 \
+npm run dev -- --port 9443 \
   --server-type https \
   --server-options-key /var/serving-cert/tls.key \
   --server-options-cert /var/serving-cert/tls.crt
@@ -36,7 +36,7 @@ nmstate-console-plugin development require web development tools, and a kubernet
 | requirements                                       |                                                                                      |
 | -------------------------------------------------- | ------------------------------------------------------------------------------------ |
 | [nodejs](https://nodejs.org/)                      | JavaScript runtime environment                                                       |
-| [yarn](https://yarnpkg.com/)                       | package manager for nodejs                                                           |
+| [npm](https://www.npmjs.com/)                      | package manager for nodejs (comes with nodejs)                                       |
 | [kubernetes]()                                     | An [Openshift](<(https://www.openshift.com/)>) or kubernetes cluster for development |
 | [kubectl](https://kubernetes.io/docs/tasks/tools/) | The Kubernetes command-line tool                                                     |
 
@@ -65,8 +65,8 @@ See [cli docs](https://github.com/kubev2v/forklift-console-plugin/blob/main/docs
 
 In one terminal window, run:
 
-1. `yarn install`
-1. `yarn run start-console`
+1. `npm install`
+1. `npm run start-console`
 
 This will run the OpenShift console in a container connected to the cluster you are currently logged into. The plugin HTTP server runs on port 9001 with CORS enabled, the development server will be available at http://localhost:9000
 
@@ -101,7 +101,7 @@ export BRIDGE_K8S_AUTH_BEARER_TOKEN=$(oc whoami --show-token)
 export INVENTORY_SERVER_HOST=https://$(oc get routes -o custom-columns=HOST:.spec.host -A | grep 'nmstate-inventory' | head -n 1)
 
 # start the nmstate console plugin
-yarn dev
+npm run dev
 ```
 
 ### Deployment on cluster
@@ -126,16 +126,49 @@ oc patch consoles.operator.openshift.io cluster \
   --patch '{ "spec": { "plugins": ["nmstate-console-plugin"] } }' --type=merge
 ```
 
-## Learn more
+## Deployment on cluster with Helm
 
-| Reference                                                                       |                                                                           |
-| ------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| [NMState](https://github.com/nmstate/nmstate/)                                  |                                                                           |
-| [Openshift web console](https://github.com/openshift/console)                   | Openshift web console is a web based user interface for Openshift.        |
-| [OpenShift Dynamic Plugin SDK](https://github.com/openshift/dynamic-plugin-sdk) | Dynamic plugin SDK for Openshift user interfaces.                         |
-| [NMState documentation](https://nmstate.io/)                                    | Usage documentation for nmstate configuration                             |
-| [Patternfly](https://www.patternfly.org/)                                       | Open source design system used for Openshift user interfaces development. |
+A [Helm](https://helm.sh) chart is available to deploy the plugin to an OpenShift environment.
 
-## Credit
+Install the chart using the name of the plugin as the Helm release name into a new or existing namespace (openshift-nmstate by default) parameter and providing the location of the image within the `image` parameter by using the following command:
 
-Inspired by: [forklift console plugin](https://github.com/kubev2v/forklift-console-plugin)
+```shell
+helm upgrade -i  nmstate-console-plugin deployment/nmstate-console-plugin -n openshift-nmstate --create-namespace
+```
+
+By default helm will use `quay.io/nmstate/nmstate-console-plugin:latest` as the console plugin image.
+If you desire, you can change the image with the `--set image=IMAGE_NAME` parameter
+
+Consult the chart [values](deployment/nmstate-console-plugin/values.yaml) file for the full set of supported parameters.
+
+### If you don't have other console plugins installed
+
+```sh
+oc patch consoles.operator.openshift.io cluster \
+  --patch '{ "spec": { "plugins": ["nmstate-console-plugin"] } }' --type=merge
+```
+
+### If you have other console plugins
+
+```sh
+oc patch consoles.operator.openshift.io cluster \
+  --patch '[{ "op": "add", "path": "/spec/plugins/-", "value": "nmstate-console-plugin" }]'  --type="json"
+```
+
+NOTE: When deploying on OpenShift 4.10, it is recommended to add the parameter `--set plugin.securityContext.enabled=false` which will omit configurations related to Pod Security.
+
+
+## Testing
+
+```bash
+npm test                 # Jest unit + integration tests
+npm run test:coverage    # Jest with coverage report
+npm run cypress          # Cypress e2e (headless Chrome)
+npm run cypress:open     # Cypress interactive mode
+```
+
+Unit tests (`src/**/*.{test,spec}.{ts,tsx}`, excluding `*.integration.test.*`) run without
+network access. Integration tests (`src/**/*.integration.test.{ts,tsx}`) render the real
+component tree and let MSW answer the console-proxy requests with Kubernetes fixtures. The
+three test layers, the integration harness and the fixture re-record procedure are described
+in [docs/testing.md](docs/testing.md).

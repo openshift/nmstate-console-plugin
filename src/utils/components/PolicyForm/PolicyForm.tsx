@@ -95,7 +95,7 @@ const PolicyForm: FC<PolicyFormProps> = ({ policy, setPolicy, createForm = false
           type="text"
           id="policy-name"
           name="policy-name"
-          value={policy?.metadata?.name}
+          value={policy?.metadata?.name ?? ''}
           onChange={(newName) =>
             setPolicy((draftPolicy) => {
               draftPolicy.metadata.name = newName;
@@ -108,7 +108,7 @@ const PolicyForm: FC<PolicyFormProps> = ({ policy, setPolicy, createForm = false
           type="text"
           id="policy-description"
           name="policy-description"
-          value={policy?.metadata?.annotations?.description}
+          value={policy?.metadata?.annotations?.description ?? ''}
           onChange={onDescriptionChange}
         />
       </FormGroup>
