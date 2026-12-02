@@ -3,8 +3,6 @@ import {
   EXPAND_INTERFACES_LIST_TEST_ID,
   INTERFACE_DRAWER_TEST_ID,
   LLDP_DRAWER_DETAILS_SECTION_TEST_ID,
-  LLDP_ENABLED_FILTER,
-  ROW_FILTERS_BUTTON,
   SEARCH_FILTER_DROPDOWN,
 } from '../support/selectors';
 
@@ -18,7 +16,7 @@ describe('NodeNetworkState list', () => {
       fixture: 'NodeNetworkStatusEmpty.json',
     }).as('getStatuses');
 
-    cy.visit('/k8s/cluster/nmstate.io~v1beta1~NodeNetworkState');
+    cy.visitStateList();
 
     cy.wait(['@getStatuses'], { timeout: 40000 });
 
@@ -34,7 +32,7 @@ describe('NodeNetworkState list', () => {
       const nns = nnsResponse.items[0];
       const iface = nns.status.currentState.interfaces[0];
 
-      cy.visit('/k8s/cluster/nmstate.io~v1beta1~NodeNetworkState');
+      cy.visitStateList();
 
       cy.wait(['@getStatuses'], { timeout: 40000 });
 
@@ -62,7 +60,7 @@ describe('NodeNetworkState list', () => {
       const nns = nnsResponse.items[0];
       const iface = nns.status.currentState.interfaces.find((iface) => iface.lldp?.enabled);
 
-      cy.visit('/k8s/cluster/nmstate.io~v1beta1~NodeNetworkState');
+      cy.visitStateList();
 
       cy.wait(['@getStatuses'], { timeout: 40000 });
 
@@ -99,19 +97,20 @@ describe('NodeNetworkState list', () => {
         (iface) => !iface.lldp?.enabled,
       );
 
-      cy.visit('/k8s/cluster/nmstate.io~v1beta1~NodeNetworkState');
+      cy.visitStateList();
 
       cy.wait(['@getStatuses'], { timeout: 40000 });
 
       cy.get('table').should('contain', nns.metadata.name);
 
       // open filter toolbar
-      cy.get(ROW_FILTERS_BUTTON).click();
+      cy.get('button').contains('Filter').click({ force: true });
 
-      cy.get(LLDP_ENABLED_FILTER).check();
+      // filter by lldp enabled
+      cy.contains('label', 'Enabled').find('input[type="checkbox"]').check();
 
-      // close filter toolbar
-      cy.get(ROW_FILTERS_BUTTON).click();
+      // close filter toolbar by clicking outside
+      cy.clickOutside();
 
       cy.get('table').should('contain', nns.metadata.name);
       cy.get(EXPAND_INTERFACES_LIST_TEST_ID).click();
@@ -139,7 +138,7 @@ describe('NodeNetworkState list', () => {
 
       const VLAN_NAME = '1000';
 
-      cy.visit('/k8s/cluster/nmstate.io~v1beta1~NodeNetworkState');
+      cy.visitStateList();
 
       cy.wait(['@getStatuses'], { timeout: 40000 });
 
@@ -175,9 +174,9 @@ describe('NodeNetworkState list', () => {
         (iface) => !iface.lldp?.enabled,
       );
 
-      const SYSTEM_NAME = 'sw01-access-f1.tlv2.redhat.com';
+      const SYSTEM_NAME = 'redacted-system-name-1';
 
-      cy.visit('/k8s/cluster/nmstate.io~v1beta1~NodeNetworkState');
+      cy.visitStateList();
 
       cy.wait(['@getStatuses'], { timeout: 40000 });
 
