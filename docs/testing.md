@@ -1,15 +1,17 @@
 # Testing
 
 Three layers, cheapest first: unit, integration, and cluster-backed end to end. Put each
-test in the lowest layer that can express the failure. Broad cluster-backed coverage of
-these pages lives in the `kubevirt-ui` Playwright suite, which drives them through the real
-console against a real cluster.
+test in the lowest layer that can express the failure. 
+
+```bash
+npm test                    # Both Jest projects plus the sanitizer tests
+npm run test:coverage       # Run with coverage report (all production files included)
+```
 
 ## Unit tests (Jest)
 
 ```bash
-npm test                    # Both Jest projects plus the sanitizer tests
-npm run test:coverage       # Run with coverage report
+npm run test:unit          # Unit project only
 npm run test:updateSnapshot # Update snapshots
 ```
 
@@ -18,6 +20,10 @@ Unit files are `*.test.ts(x)` / `*.spec.ts(x)`; the `unit` project's `testMatch`
 these tests need no network.
 
 ## Integration tests (Jest + React Testing Library + MSW)
+
+```bash
+npm run test:integration   # Integration project only
+```
 
 The real component tree, hooks and selectors are rendered against test doubles for
 `@openshift-console/dynamic-plugin-sdk` and `react-router`; MSW answers the
@@ -46,11 +52,6 @@ Two consequences of that runtime:
   imports map to `src/__mocks__/styleMock.cjs` (CommonJS) so PatternFly's `require()` of
   stylesheets does not hit a require(esm) cycle. Fixtures and other JSON import with
   `with { type: 'json' }`, since Jest treats a bare JSON import as deprecated under ESM.
-
-```bash
-npm run test:integration   # Integration project only
-npm run test:unit          # Unit project only
-```
 
 Payloads come from `src/__mocks__/integration/recordings/*.json`, recorded from a live
 cluster, never hand-written. `paths.ts` holds `consoleApiPath` and the baseline empty-list
@@ -128,19 +129,7 @@ literal expectations in the specs with the recordings.
 LLDP coverage uses the checked-in `cypress/fixtures/NodeNetworkStatusWithLLDP.json`,
 sanitized in place by `scripts/sanitize-cypress-fixtures.mjs`.
 
-## Coverage
-
-`npm run test:coverage` reports only the files the suites import. For whole-source numbers:
-
-```bash
-NODE_OPTIONS=--experimental-vm-modules npx jest --coverage \
-  --collectCoverageFrom='src/**/*.{ts,tsx}' \
-  --collectCoverageFrom='!src/**/*.test.{ts,tsx}' \
-  --collectCoverageFrom='!src/**/__mocks__/**' \
-  --collectCoverageFrom='!src/**/*.d.ts'
-```
-
-## Boundary with the kubevirt-ui Playwright suite
+## Boundary with the Cypress e2e suite
 
 Topology layout and zoom have no meaningful jsdom assertion, and nmstate apply and converge
 semantics, RBAC and non-privileged paths, console shell navigation and plugin registration,
