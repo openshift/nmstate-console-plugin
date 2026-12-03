@@ -41,4 +41,4 @@ export const getResourceUrl = (urlProps: ResourceUrlProps): string => {
 };
 
 export const getContentScrollableElement = (): HTMLElement =>
-  document.getElementById('content-scrollable');
+  document.getElementById('content-scrollable') ?? document.body;
