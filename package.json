@@ -94,6 +94,7 @@
   },
   "overrides": {
     "webpack": "$webpack",
-    "@types/react": "17.0.40"
+    "@types/react": "17.0.40",
+    "cheerio": "1.0.0-rc.12"
   }
 }
