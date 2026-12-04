@@ -16,7 +16,7 @@ describe('NodeNetworkState list', () => {
       fixture: 'NodeNetworkStatusEmpty.json',
     }).as('getStatuses');
 
-    cy.visit('/k8s/cluster/nmstate.io~v1beta1~NodeNetworkState');
+    cy.visitStateList();
 
     cy.wait(['@getStatuses'], { timeout: 40000 });
 
@@ -32,7 +32,7 @@ describe('NodeNetworkState list', () => {
       const nns = nnsResponse.items[0];
       const iface = nns.status.currentState.interfaces[0];
 
-      cy.visit('/k8s/cluster/nmstate.io~v1beta1~NodeNetworkState');
+      cy.visitStateList();
 
       cy.wait(['@getStatuses'], { timeout: 40000 });
 
@@ -60,7 +60,7 @@ describe('NodeNetworkState list', () => {
       const nns = nnsResponse.items[0];
       const iface = nns.status.currentState.interfaces.find((iface) => iface.lldp?.enabled);
 
-      cy.visit('/k8s/cluster/nmstate.io~v1beta1~NodeNetworkState');
+      cy.visitStateList();
 
       cy.wait(['@getStatuses'], { timeout: 40000 });
 
@@ -97,7 +97,7 @@ describe('NodeNetworkState list', () => {
         (iface) => !iface.lldp?.enabled,
       );
 
-      cy.visit('/k8s/cluster/nmstate.io~v1beta1~NodeNetworkState');
+      cy.visitStateList();
 
       cy.wait(['@getStatuses'], { timeout: 40000 });
 
@@ -138,7 +138,7 @@ describe('NodeNetworkState list', () => {
 
       const VLAN_NAME = '1000';
 
-      cy.visit('/k8s/cluster/nmstate.io~v1beta1~NodeNetworkState');
+      cy.visitStateList();
 
       cy.wait(['@getStatuses'], { timeout: 40000 });
 
@@ -174,9 +174,9 @@ describe('NodeNetworkState list', () => {
         (iface) => !iface.lldp?.enabled,
       );
 
-      const SYSTEM_NAME = 'sw01-access-f1.tlv2.redhat.com';
+      const SYSTEM_NAME = 'redacted-system-name-1';
 
-      cy.visit('/k8s/cluster/nmstate.io~v1beta1~NodeNetworkState');
+      cy.visitStateList();
 
       cy.wait(['@getStatuses'], { timeout: 40000 });
 
