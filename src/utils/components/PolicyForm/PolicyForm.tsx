@@ -95,7 +95,7 @@ const PolicyForm: FC<PolicyFormProps> = ({ policy, setPolicy, createForm = false
           type="text"
           id="policy-name"
           name="policy-name"
-          value={policy?.metadata?.name}
+          value={policy?.metadata?.name ?? ''}
           onChange={(newName) =>
             setPolicy((draftPolicy) => {
               draftPolicy.metadata.name = newName;
@@ -108,12 +108,12 @@ const PolicyForm: FC<PolicyFormProps> = ({ policy, setPolicy, createForm = false
           type="text"
           id="policy-description"
           name="policy-description"
-          value={policy?.metadata?.annotations?.description}
+          value={policy?.metadata?.annotations?.description ?? ''}
           onChange={onDescriptionChange}
         />
       </FormGroup>
       <div>
-        <Text className="pf-u-primary-color-100 pf-u-font-weight-bold pf-u-font-size-lg">
+        <div className="pf-u-primary-color-100 pf-u-font-weight-bold pf-u-font-size-lg">
           {t('Node network configuration policy interface')}{' '}
           <Popover
             aria-label={'Help'}
@@ -127,9 +127,9 @@ const PolicyForm: FC<PolicyFormProps> = ({ policy, setPolicy, createForm = false
           >
             <HelpIcon />
           </Popover>
-        </Text>
+        </div>
 
-        <Text className="policy-form-content__add-new-interface pf-u-mt-md">
+        <div className="policy-form-content__add-new-interface pf-u-mt-md">
           <Button
             className="pf-m-link--align-left pf-u-ml-md"
             onClick={addNewInterface}
@@ -139,7 +139,7 @@ const PolicyForm: FC<PolicyFormProps> = ({ policy, setPolicy, createForm = false
             <PlusCircleIcon />{' '}
             <span className="pf-u-ml-sm">{t('Add another interface to the policy')}</span>
           </Button>
-        </Text>
+        </div>
 
         <PolicyInterfacesExpandable policy={policy} setPolicy={setPolicy} createForm={createForm} />
       </div>
