@@ -2,7 +2,6 @@
 
 import * as path from 'path';
 
-import CopyPlugin from 'copy-webpack-plugin';
 import svgToMiniDataURI from 'mini-svg-data-uri';
 import { TsconfigPathsPlugin } from 'tsconfig-paths-webpack-plugin';
 import { type Configuration as WebpackConfiguration, EnvironmentPlugin } from 'webpack';
@@ -36,12 +35,13 @@ const config: WebpackConfiguration & {
     rules: [
       {
         test: /\.(jsx?|tsx?)$/,
-        exclude: /node_modules/,
+        exclude: [/node_modules/, /\.(test|spec|integration\.test)\.[jt]sx?$/, /\/__mocks__\//],
         use: [
           {
             loader: 'ts-loader',
             options: {
               configFile: pathTo('tsconfig.json'),
+              onlyCompileBundledFiles: true,
             },
           },
         ],
@@ -102,9 +102,6 @@ const config: WebpackConfiguration & {
     new DynamicConsoleRemotePlugin({
       pluginMetadata,
       extensions,
-    }),
-    new CopyPlugin({
-      patterns: [{ from: '../locales', to: '../dist/locales' }],
     }),
     new EnvironmentPlugin({
       NODE_ENV: isProd ? 'production' : 'development',
