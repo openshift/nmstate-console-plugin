@@ -6,9 +6,11 @@ import { k8sCreate } from '@openshift-console/dynamic-plugin-sdk';
 import { signal } from '@preact/signals-react';
 import PolicyWizard from '@utils/components/PolicyForm/PolicyWizard/PolicyWizard';
 import { getInitialPolicy } from '@utils/components/PolicyForm/PolicyWizard/utils/initialState';
+import { updateNetworkType } from '@utils/components/PolicyForm/PolicyWizard/utils/utils';
 import { getRandomChars, getResourceUrl } from '@utils/helpers';
 import { useNMStateTranslation } from '@utils/hooks/useNMStateTranslation';
-import { OVN_BRIDGE_MAPPINGS } from '@utils/resources/ovn/constants';
+import useQueryParams from '@utils/hooks/useQueryParams';
+import { getOVNLocalnet, isLinuxBridge } from '@utils/resources/policies/selectors';
 import {
   NNCP_ABANDONED,
   NNCP_CREATION_FAILED,
@@ -23,6 +25,7 @@ type CreatePolicyDrawerProps = {
   onSuccess?: (message: string) => void;
   physicalNetworkName?: string;
   resetPolicyWizard: () => void;
+  allowNetworkTypeSelection?: boolean;
 };
 
 export const creatingPolicySignal = signal(null);
@@ -32,9 +35,13 @@ const CreatePolicyDrawer: FC<CreatePolicyDrawerProps> = ({
   onSuccess,
   physicalNetworkName,
   resetPolicyWizard,
+  allowNetworkTypeSelection = true,
 }) => {
   const { t } = useNMStateTranslation();
   const initialPolicy = getInitialPolicy(`policy-${getRandomChars(8)}`, physicalNetworkName);
+  const params = useQueryParams();
+  if (allowNetworkTypeSelection && params.networkType === 'linux-bridge')
+    updateNetworkType(initialPolicy, true);
   const [policy, setPolicy] = useImmer(initialPolicy);
   const createAnotherPolicyState = useState<boolean>(false);
   const [createAnotherPolicy] = createAnotherPolicyState;
@@ -68,17 +75,20 @@ const CreatePolicyDrawer: FC<CreatePolicyDrawerProps> = ({
 
       creatingPolicySignal.value = null;
 
-      const networkName = createdPolicy.spec.desiredState.ovn[OVN_BRIDGE_MAPPINGS][0].localnet;
+      const networkName = getOVNLocalnet(createdPolicy) || createdPolicy.metadata.name;
 
       if (onSuccess) {
         onSuccess(t('{{name}} created successfully', { name: networkName }));
       }
 
       if (createAnotherPolicy) resetPolicyWizard();
+      const nextPolicyParams = isLinuxBridge(createdPolicy)
+        ? 'networkType=linux-bridge'
+        : `physicalNetworkName=${encodeURIComponent(networkName)}`;
 
       navigate(
         createAnotherPolicy
-          ? `node-network-configuration?createPolicy=true&physicalNetworkName=${networkName}`
+          ? `/node-network-configuration?createPolicy=true&${nextPolicyParams}`
           : getResourceUrl({ model: NodeNetworkConfigurationPolicyModel, resource: createdPolicy }),
       );
     } catch (error) {
@@ -101,6 +111,7 @@ const CreatePolicyDrawer: FC<CreatePolicyDrawerProps> = ({
         createAnotherPolicyState={createAnotherPolicyState}
         onSubmit={onSubmit}
         onClose={closeDrawer}
+        allowNetworkTypeSelection={allowNetworkTypeSelection}
         onStepChange={(stepId) => {
           currentStepId.current = stepId;
         }}

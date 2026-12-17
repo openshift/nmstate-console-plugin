@@ -16,6 +16,15 @@ import { OVN_BRIDGE_MAPPINGS } from '@utils/resources/ovn/constants';
 import NodeNetworkConfigurationPolicyModel from '../../../../../console-models/NodeNetworkConfigurationPolicyModel';
 import { NodeNetworkConfigurationInterfaceBondMode as AggregationMode } from '../../../../../nmstate-types/custom-models/NodeNetworkConfigurationInterfaceBondMode';
 
+export const getInitialLinuxBridgeInterface = (): NodeNetworkConfigurationInterface => ({
+  name: 'br0',
+  type: InterfaceType.LINUX_BRIDGE,
+  state: NETWORK_STATES.Up,
+  ipv4: { enabled: false },
+  ipv6: { enabled: false },
+  bridge: { options: { stp: { enabled: false } } },
+});
+
 export const getInitialOVSBridgeInterface = (
   ports: NodeNetworkConfigurationInterfaceBridgePort[],
 ) =>

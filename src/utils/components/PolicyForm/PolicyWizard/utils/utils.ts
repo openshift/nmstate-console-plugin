@@ -10,7 +10,11 @@ import {
   MIN_NUM_INTERFACES_FOR_BOND,
   NUM_INTERFACES_FOR_SINGLE_INTERFACE_UPLINK,
 } from '@utils/components/PolicyForm/PolicyWizard/utils/constants';
-import { getInitialLinuxBondInterface } from '@utils/components/PolicyForm/PolicyWizard/utils/initialState';
+import {
+  getInitialLinuxBondInterface,
+  getInitialLinuxBridgeInterface,
+  getInitialPolicy,
+} from '@utils/components/PolicyForm/PolicyWizard/utils/initialState';
 import { ConnectionOption } from '@utils/components/PolicyForm/PolicyWizard/utils/types';
 import { getRandomChars, isEmpty } from '@utils/helpers';
 import {
@@ -27,6 +31,7 @@ import {
   getOVNBridgeMapping,
   getOVNBridgeName,
   getOVSBridgeBondPort,
+  isLinuxBridge,
 } from '@utils/resources/policies/selectors';
 import { getPolicyInterfaces } from '@utils/resources/policies/utils';
 
@@ -34,11 +39,25 @@ import { NodeNetworkConfigurationInterfaceBondMode as AggregationMode } from '..
 
 export const generateBondName = () => `bond-${getRandomChars(10)}`;
 
+export const updateNetworkType = (
+  policy: V1NodeNetworkConfigurationPolicy,
+  linuxBridge: boolean,
+  physicalNetworkName?: string,
+) => {
+  policy.spec.desiredState = linuxBridge
+    ? { interfaces: [getInitialLinuxBridgeInterface()] }
+    : getInitialPolicy(policy.metadata.name, physicalNetworkName).spec.desiredState;
+};
+
 const uplinkPortsValid = (policy: V1NodeNetworkConfigurationPolicy) => {
   const uplinkConnectionOption = getUplinkConnectionOption(policy);
 
   if (uplinkConnectionOption === ConnectionOption.SINGLE_DEVICE)
-    return getBridgePorts(policy)?.length === NUM_INTERFACES_FOR_SINGLE_INTERFACE_UPLINK;
+    return (
+      getBridgePorts(policy)?.length ===
+        (isLinuxBridge(policy) ? 1 : NUM_INTERFACES_FOR_SINGLE_INTERFACE_UPLINK) &&
+      getBridgePorts(policy).every((port) => !isEmpty(port.name))
+    );
 
   if (uplinkConnectionOption === ConnectionOption.BONDING_INTERFACE) {
     const numPortNames = getBondPorts(policy)?.length;
@@ -48,7 +67,11 @@ const uplinkPortsValid = (policy: V1NodeNetworkConfigurationPolicy) => {
 
 export const uplinkSettingsValid = (policy: V1NodeNetworkConfigurationPolicy): boolean => {
   const uplinkConnectionOption = getUplinkConnectionOption(policy);
-  if (uplinkConnectionOption === ConnectionOption.BREX) return true;
+  if (
+    uplinkConnectionOption === ConnectionOption.BREX ||
+    uplinkConnectionOption === ConnectionOption.NO_UPLINK
+  )
+    return true;
 
   if (uplinkConnectionOption === ConnectionOption.SINGLE_DEVICE) return uplinkPortsValid(policy);
 
@@ -59,6 +82,9 @@ export const uplinkSettingsValid = (policy: V1NodeNetworkConfigurationPolicy): b
 export const getUplinkConnectionOption = (policy: V1NodeNetworkConfigurationPolicy) => {
   if (getOVNBridgeName(policy) === DEFAULT_OVN_BRIDGE_NAME) return ConnectionOption.BREX;
   if (getBondName(policy)) return ConnectionOption.BONDING_INTERFACE;
+  // An explicit empty list means no uplink; an omitted list is an unfinished single-NIC choice.
+  if (isLinuxBridge(policy) && getBridgeInterface(policy)?.bridge?.port?.length === 0)
+    return ConnectionOption.NO_UPLINK;
   return ConnectionOption.SINGLE_DEVICE;
 };
 
@@ -66,7 +92,8 @@ export const updateBridgeName = (
   policy: V1NodeNetworkConfigurationPolicy,
   newBridgeName: string,
 ) => {
-  getOVNBridgeMapping(policy).bridge = newBridgeName;
+  const mapping = getOVNBridgeMapping(policy);
+  if (mapping) mapping.bridge = newBridgeName;
   const bridgeInterface = getBridgeInterface(policy);
   if (bridgeInterface) bridgeInterface.name = newBridgeName;
 

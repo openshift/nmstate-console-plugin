@@ -14,7 +14,9 @@ import { aggregationModes } from '@utils/components/PolicyForm/PolicyWizard/step
 import { updateBondType } from '@utils/components/PolicyForm/PolicyWizard/utils/utils';
 import { isEmpty } from '@utils/helpers';
 import { useNMStateTranslation } from '@utils/hooks/useNMStateTranslation';
-import { getAggregationMode } from '@utils/resources/policies/selectors';
+import { getAggregationMode, isLinuxBridge } from '@utils/resources/policies/selectors';
+
+import { NodeNetworkConfigurationInterfaceBondMode as AggregationMode } from '../../../../../../../../../nmstate-types/custom-models/NodeNetworkConfigurationInterfaceBondMode';
 
 type AggregationModeSelectProps = {
   policy: V1NodeNetworkConfigurationPolicy;
@@ -56,16 +58,18 @@ const AggregationModeSelect: FC<AggregationModeSelectProps> = ({ policy, setPoli
         onOpenChange={(isOpen) => setIsOpen(isOpen)}
       >
         <SelectList>
-          {Object.entries(aggregationModes).map(([name, mode]) => (
-            <SelectOption
-              description={mode.description}
-              key={name}
-              value={name}
-              isSelected={selectedAggregationMode === name}
-            >
-              {mode.label}
-            </SelectOption>
-          ))}
+          {Object.entries(aggregationModes)
+            .filter(([name]) => !isLinuxBridge(policy) || name !== AggregationMode.BALANCE_SLB)
+            .map(([name, mode]) => (
+              <SelectOption
+                description={mode.description}
+                key={name}
+                value={name}
+                isSelected={selectedAggregationMode === name}
+              >
+                {mode.label}
+              </SelectOption>
+            ))}
         </SelectList>
       </Select>
       <div>

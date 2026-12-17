@@ -6,10 +6,12 @@ import React, { createContext, FC, PropsWithChildren, useContext, useMemo, useSt
  * console. Only the pieces the plugin imports are implemented.
  */
 type Location = { hash: string; pathname: string; search: string };
+type NavigationTarget = string | Partial<Location>;
 
-const RouterContext = createContext<{ location: Location; navigate: (to: string) => void } | null>(
-  null,
-);
+const RouterContext = createContext<{
+  location: Location;
+  navigate: (to: NavigationTarget) => void;
+} | null>(null);
 
 const parse = (to: string): Location => {
   const [pathAndSearch = '/', hash = ''] = to.split('#');
@@ -20,7 +22,11 @@ const parse = (to: string): Location => {
 export const RouterProvider: FC<PropsWithChildren> = ({ children }) => {
   const [location, setLocation] = useState<Location>({ hash: '', pathname: '/', search: '' });
   const value = useMemo(
-    () => ({ location, navigate: (to: string) => setLocation(parse(to)) }),
+    () => ({
+      location,
+      navigate: (to: NavigationTarget) =>
+        setLocation((current) => (typeof to === 'string' ? parse(to) : { ...current, ...to })),
+    }),
     [location],
   );
 
@@ -33,7 +39,7 @@ export const useLocation = (): Location => {
   return context.location;
 };
 
-export const useNavigate = (): ((to: string) => void) => {
+export const useNavigate = (): ((to: NavigationTarget) => void) => {
   const context = useContext(RouterContext);
   if (!context) throw new Error('useNavigate requires RouterProvider');
   return context.navigate;
