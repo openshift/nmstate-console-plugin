@@ -1,4 +1,4 @@
-import React, { FC, useState } from 'react';
+import React, { FC } from 'react';
 import { Updater } from 'use-immer';
 
 import { V1NodeNetworkConfigurationPolicy } from '@kubevirt-ui-ext/kubevirt-api/nmstate';
@@ -11,20 +11,23 @@ import {
 } from '@utils/components/PolicyForm/PolicyWizard/utils/constants';
 import {
   getInitialBridgeManagementInterface,
+  getInitialLinuxBondInterface,
+  getInitialLinuxBridgeInterface,
   getInitialOVSBridgeInterface,
   getInitialOVSBridgeWithBond,
 } from '@utils/components/PolicyForm/PolicyWizard/utils/initialState';
 import { ConnectionOption } from '@utils/components/PolicyForm/PolicyWizard/utils/types';
 import {
+  generateBondName,
   getUplinkConnectionOption,
   updateBridgeName,
   updateBridgeNameAfterOptionChange,
 } from '@utils/components/PolicyForm/PolicyWizard/utils/utils';
-import { getRandomChars } from '@utils/helpers';
 import { useNMStateTranslation } from '@utils/hooks/useNMStateTranslation';
 import { getNodeSelector } from '@utils/resources/policies/getters';
-import { getBridgeName } from '@utils/resources/policies/selectors';
+import { getBridgeName, isLinuxBridge } from '@utils/resources/policies/selectors';
 
+import { NodeNetworkConfigurationInterfaceBondMode as AggregationMode } from '../../../../../../nmstate-types/custom-models/NodeNetworkConfigurationInterfaceBondMode';
 import useNodeInterfaces from '../../utils/hooks/useNodeInterfaces/useNodeInterfaces';
 
 import './UplinkConnectionStep.scss';
@@ -37,15 +40,27 @@ type UplinkConnectionStepProps = {
 const UplinkConnectionStep: FC<UplinkConnectionStepProps> = ({ setPolicy, policy }) => {
   const { t } = useNMStateTranslation();
   const nodeInterfacesData = useNodeInterfaces(getNodeSelector(policy));
-  const [connectionOption, setConnectionOption] = useState<ConnectionOption>(
-    getUplinkConnectionOption(policy),
-  );
+  const connectionOption = getUplinkConnectionOption(policy);
+  const linuxBridge = isLinuxBridge(policy);
 
   const handleConnectionOptionChange = (connOption: ConnectionOption) => {
-    setConnectionOption(connOption);
-
     setPolicy((draftPolicy) => {
       const bridgeName = getBridgeName(draftPolicy);
+
+      if (linuxBridge) {
+        const bridge = getInitialLinuxBridgeInterface();
+        bridge.name = bridgeName;
+        if (connOption === ConnectionOption.NO_UPLINK) bridge.bridge.port = [];
+        draftPolicy.spec.desiredState.interfaces = [bridge];
+        if (connOption === ConnectionOption.BONDING_INTERFACE) {
+          const bondName = generateBondName();
+          bridge.bridge.port = [{ name: bondName }];
+          draftPolicy.spec.desiredState.interfaces.push(
+            getInitialLinuxBondInterface(bondName, [], AggregationMode.ACTIVE_BACKUP),
+          );
+        }
+        return;
+      }
 
       if (connOption === ConnectionOption.BREX) {
         delete draftPolicy.spec.desiredState.interfaces;
@@ -62,7 +77,7 @@ const UplinkConnectionStep: FC<UplinkConnectionStepProps> = ({ setPolicy, policy
       }
 
       if (connOption === ConnectionOption.BONDING_INTERFACE) {
-        const bondName = `bond-${getRandomChars(10)}`;
+        const bondName = generateBondName();
         draftPolicy.spec.desiredState.interfaces = [
           getInitialOVSBridgeWithBond(bondName, [{ name: DEFAULT_OVS_BRIDGE_NAME }]),
           getInitialBridgeManagementInterface(),
@@ -78,20 +93,44 @@ const UplinkConnectionStep: FC<UplinkConnectionStepProps> = ({ setPolicy, policy
       <Title headingLevel="h3">{t('Uplink connection')}</Title>
       <FormGroup fieldId="text">
         <Content component="p">
-          {t('Select the network uplink that will provide connectivity to the physical network.')}
+          {linuxBridge
+            ? t(
+                'Select a physical uplink or create a bridge for connectivity only on the same node.',
+              )
+            : t(
+                'Select the network uplink that will provide connectivity to the physical network.',
+              )}
         </Content>
       </FormGroup>
       <Stack hasGutter>
-        <StackItem>
-          <Radio
-            description={t('Use the default node network to access the outside physical network.')}
-            id="uplink-connection-radio-brex"
-            isChecked={connectionOption === ConnectionOption.BREX}
-            label={<>{t('Default node network')}</>}
-            name="uplink-connection-radio-group"
-            onChange={() => handleConnectionOptionChange(ConnectionOption.BREX)}
-          />
-        </StackItem>
+        {linuxBridge && (
+          <StackItem>
+            <Radio
+              id="uplink-connection-radio-none"
+              isChecked={connectionOption === ConnectionOption.NO_UPLINK}
+              label={t('No physical uplink')}
+              description={t(
+                'Provides connectivity only between workloads on the same node. No connectivity to other nodes or the physical network.',
+              )}
+              name="uplink-connection-radio-group"
+              onChange={() => handleConnectionOptionChange(ConnectionOption.NO_UPLINK)}
+            />
+          </StackItem>
+        )}
+        {!linuxBridge && (
+          <StackItem>
+            <Radio
+              description={t(
+                'Use the default node network to access the outside physical network.',
+              )}
+              id="uplink-connection-radio-brex"
+              isChecked={connectionOption === ConnectionOption.BREX}
+              label={<>{t('Default node network')}</>}
+              name="uplink-connection-radio-group"
+              onChange={() => handleConnectionOptionChange(ConnectionOption.BREX)}
+            />
+          </StackItem>
+        )}
         <StackItem>
           <Radio
             description={t('Select the network interface to access the outside physical network.')}

@@ -5,12 +5,15 @@ import { V1NodeNetworkConfigurationPolicy } from '@kubevirt-ui-ext/kubevirt-api/
 import { FormGroup, Label } from '@patternfly/react-core';
 import TextWithHelpIcon from '@utils/components/HelpTextIcon/TextWithHelpIcon';
 import IPAddressAlert from '@utils/components/PolicyForm/PolicyWizard/steps/UplinkConnectionStep/components/SingleInterfaceContent/components/IPAddressAlert';
-import { DEFAULT_OVS_INTERFACE_NAME } from '@utils/components/PolicyForm/PolicyWizard/utils/constants';
 import { NodeInterfacesData } from '@utils/components/PolicyForm/PolicyWizard/utils/hooks/useNodeInterfaces/utils/types';
 import SelectTypeahead from '@utils/components/SelectTypeahead/SelectTypeahead';
 import { useNMStateTranslation } from '@utils/hooks/useNMStateTranslation';
 import { getIPV4Address, getIPV6Address } from '@utils/resources/interfaces/getters';
-import { getBridgePorts } from '@utils/resources/policies/selectors';
+import {
+  getBridgeInterface,
+  getBridgeManagementInterface,
+} from '@utils/resources/policies/selectors';
+import { getBridgePortsWithoutDefaultOVSIface } from '@utils/resources/policies/utils';
 
 import './SingleInterfaceContent.scss';
 
@@ -39,9 +42,7 @@ const SingleInterfaceContent: FC<SingleInterfaceContentProps> = ({
 
   if (!showContent) return null;
 
-  const selectedInterfaceName =
-    getBridgePorts(policy)?.filter((iface) => iface.name !== DEFAULT_OVS_INTERFACE_NAME)?.[0]
-      ?.name || '';
+  const selectedInterfaceName = getBridgePortsWithoutDefaultOVSIface(policy)[0] || '';
 
   const selectedInterface = availableInterfaces?.find(
     (iface) => iface.name === selectedInterfaceName,
@@ -71,9 +72,10 @@ const SingleInterfaceContent: FC<SingleInterfaceContentProps> = ({
           selected={selectedInterfaceName}
           setSelected={(selectedIfaceName) =>
             setPolicy((draftPolicy) => {
-              draftPolicy.spec.desiredState.interfaces[0].bridge.port = [
+              const managementInterface = getBridgeManagementInterface(draftPolicy);
+              getBridgeInterface(draftPolicy).bridge.port = [
                 { name: selectedIfaceName },
-                { name: DEFAULT_OVS_INTERFACE_NAME },
+                ...(managementInterface ? [{ name: managementInterface.name }] : []),
               ];
             })
           }

@@ -42,6 +42,7 @@ const CustomDrawer: FC<DrawerProps> = ({ states, onClose, onSuccess }) => {
         onClose={onClose}
         onSuccess={onSuccess}
         physicalNetworkName={physicalNetworkName}
+        allowNetworkTypeSelection={!params?.physicalNetworkName}
         key={resetKey}
         resetPolicyWizard={resetPolicyWizard}
       />

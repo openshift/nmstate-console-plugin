@@ -36,6 +36,7 @@ describe('UplinkConnectionStep', () => {
     render(<Harness />);
 
     expect(await screen.findByRole('radio', { name: /Default node network/ })).toBeChecked();
+    expect(screen.queryByRole('radio', { name: 'No physical uplink' })).not.toBeInTheDocument();
   });
 
   it('shows a generated bonding name when bonding is selected', async () => {

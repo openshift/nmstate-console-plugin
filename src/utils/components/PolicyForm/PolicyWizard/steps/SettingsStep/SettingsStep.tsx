@@ -19,6 +19,7 @@ import useInheritedMTU from '@utils/components/PolicyForm/PolicyWizard/utils/hoo
 import { updateBridgeName } from '@utils/components/PolicyForm/PolicyWizard/utils/utils';
 import { useNMStateTranslation } from '@utils/hooks/useNMStateTranslation';
 import {
+  getBridgeInterface,
   getBridgeManagementInterface,
   getInterfaceName,
   getMTU,
@@ -36,8 +37,8 @@ type ConfigurationStepProps = {
 const SettingsStep: FC<ConfigurationStepProps> = ({ policy, setPolicy }) => {
   const { t } = useNMStateTranslation();
   const [mtuValidationMessage, setMTUValidationMessage] = useState<string>('');
-  const [nameValidationMessage, setNameValidationMessage] = useState<string>('');
   const validateName = useBridgeNameValidation(policy);
+  const nameValidationMessage = validateName(getInterfaceName(policy));
   const inheritedMTU = useInheritedMTU(policy);
 
   const currentMTU = getMTU(policy);
@@ -47,7 +48,8 @@ const SettingsStep: FC<ConfigurationStepProps> = ({ policy, setPolicy }) => {
 
   const handleMTUChange = (newMTU: string) => {
     setPolicy((draftPolicy) => {
-      getBridgeManagementInterface(draftPolicy).mtu = newMTU;
+      const iface = getBridgeManagementInterface(draftPolicy) || getBridgeInterface(draftPolicy);
+      iface.mtu = newMTU;
     });
     setMTUValidationMessage(validateMTU(newMTU, t));
   };
@@ -56,7 +58,6 @@ const SettingsStep: FC<ConfigurationStepProps> = ({ policy, setPolicy }) => {
     setPolicy((draftPolicy) => {
       updateBridgeName(draftPolicy, newBridgeName);
     });
-    setNameValidationMessage(validateName(newBridgeName));
   };
 
   return (
@@ -73,6 +74,7 @@ const SettingsStep: FC<ConfigurationStepProps> = ({ policy, setPolicy }) => {
               type="text"
               id="bridge-name"
               name="bridge-name"
+              validated={nameValidation}
               value={getInterfaceName(policy) ?? ''}
               onChange={(_, newBridgeName) => handleBridgeNameChange(newBridgeName)}
             />

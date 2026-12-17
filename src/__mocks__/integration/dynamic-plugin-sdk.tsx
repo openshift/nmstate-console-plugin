@@ -456,6 +456,10 @@ export const YAMLEditor = React.forwardRef<
 
 export const Timestamp = ({ timestamp }: { timestamp?: string }) => <span>{timestamp}</span>;
 
+export const ResourceYAMLEditor = ({ initialResource }: { initialResource: unknown }) => (
+  <YAMLEditor value={JSON.stringify(initialResource)} />
+);
+
 export const useLabelsModal = () => () => undefined;
 
 export const useAnnotationsModal = () => () => undefined;

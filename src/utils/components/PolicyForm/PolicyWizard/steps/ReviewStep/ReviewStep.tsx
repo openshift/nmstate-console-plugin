@@ -22,7 +22,12 @@ import { SidebarEditorProvider } from '@utils/components/SidebarEditor/SidebarEd
 import SidebarEditorSwitch from '@utils/components/SidebarEditor/SidebarEditorSwitch';
 import { NO_DATA_DASH } from '@utils/constants';
 import { useNMStateTranslation } from '@utils/hooks/useNMStateTranslation';
-import { getOVNBridgeName, getOVNLocalnet } from '@utils/resources/policies/selectors';
+import {
+  getBridgeName,
+  getOVNBridgeName,
+  getOVNLocalnet,
+  isLinuxBridge,
+} from '@utils/resources/policies/selectors';
 import { getUplinkDisplayText } from '@utils/resources/policies/utils';
 
 import NodeNetworkConfigurationPolicyModel from '../../../../../../console-models/NodeNetworkConfigurationPolicyModel';
@@ -101,10 +106,18 @@ const ReviewStep: FC<ReviewStepProps> = ({
               }}
             >
               <DetailItem
-                header={t('Physical network name')}
-                description={getOVNLocalnet(policy) || NO_DATA_DASH}
-                testId="review-physical-network-name"
+                header={t('Network type')}
+                description={
+                  isLinuxBridge(policy) ? t('Linux bridge') : t('OVN-Kubernetes localnet')
+                }
               />
+              {!isLinuxBridge(policy) && (
+                <DetailItem
+                  header={t('Physical network name')}
+                  description={getOVNLocalnet(policy) || NO_DATA_DASH}
+                  testId="review-physical-network-name"
+                />
+              )}
               <DetailItem
                 header={t('Node network configuration name')}
                 description={getName(policy) || NO_DATA_DASH}
@@ -120,10 +133,23 @@ const ReviewStep: FC<ReviewStepProps> = ({
               />
               <DetailItem
                 header={t('Bridge name')}
-                description={getOVNBridgeName(policy) || NO_DATA_DASH}
+                description={getBridgeName(policy) || getOVNBridgeName(policy) || NO_DATA_DASH}
               />
               <MTUDetailItem policy={policy} />
             </DescriptionList>
+            {isLinuxBridge(policy) && (
+              <Alert
+                isInline
+                variant={AlertVariant.info}
+                className="pf-v6-u-mt-md"
+                title={t('Connect virtual machines to this bridge')}
+              >
+                {t(
+                  'After the policy is applied, create a CNV Linux bridge NetworkAttachmentDefinition referencing {{bridgeName}}.',
+                  { bridgeName: getBridgeName(policy) },
+                )}
+              </Alert>
+            )}
           </StackItem>
           <StackItem isFilled />
           <StackItem>

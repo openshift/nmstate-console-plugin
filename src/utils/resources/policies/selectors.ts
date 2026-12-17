@@ -18,6 +18,9 @@ export const getOVN = (policy: V1NodeNetworkConfigurationPolicy) => policy?.spec
 export const getBridgeInterface = (policy: V1NodeNetworkConfigurationPolicy) =>
   getPolicyBridgingInterfaces(policy)?.[0];
 
+export const isLinuxBridge = (policy: V1NodeNetworkConfigurationPolicy): boolean =>
+  getBridgeInterface(policy)?.type === InterfaceType.LINUX_BRIDGE;
+
 export const getBridgeManagementInterface = (policy: V1NodeNetworkConfigurationPolicy) =>
   getPolicyInterfaces(policy)?.filter((iface) => iface?.type === InterfaceType.OVS_INTERFACE)?.[0];
 
@@ -31,7 +34,7 @@ export const getPolicyInterface = (policy: V1NodeNetworkConfigurationPolicy) =>
   getPolicyInterfaces(policy)?.[0];
 
 export const getMTU = (policy: V1NodeNetworkConfigurationPolicy) =>
-  getBridgeManagementInterface(policy)?.mtu;
+  (isLinuxBridge(policy) ? getBridgeInterface(policy) : getBridgeManagementInterface(policy))?.mtu;
 
 export const getInterfaceName = (policy: V1NodeNetworkConfigurationPolicy) =>
   getPolicyInterface(policy)?.name;

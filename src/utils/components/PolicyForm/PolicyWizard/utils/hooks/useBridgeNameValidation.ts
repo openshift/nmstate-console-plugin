@@ -3,6 +3,7 @@ import { useCallback } from 'react';
 import { V1NodeNetworkConfigurationPolicy } from '@kubevirt-ui-ext/kubevirt-api/nmstate';
 import useNodeInterfaces from '@utils/components/PolicyForm/PolicyWizard/utils/hooks/useNodeInterfaces/useNodeInterfaces';
 import { validateInterfaceName } from '@utils/components/PolicyForm/utils/utils';
+import { isEmpty } from '@utils/helpers';
 import { useNMStateTranslation } from '@utils/hooks/useNMStateTranslation';
 import { getNodeSelector } from '@utils/resources/policies/getters';
 
@@ -16,6 +17,7 @@ const useBridgeNameValidation: UseBridgeNameValidation = (policy) => {
 
   return useCallback(
     (name: string) => {
+      if (isEmpty(name)) return t('Interface name is required.');
       const basicValidationMessage = validateInterfaceName(name);
       const duplicateNameErrorMessage =
         existingInterfaceNames?.includes(name) &&

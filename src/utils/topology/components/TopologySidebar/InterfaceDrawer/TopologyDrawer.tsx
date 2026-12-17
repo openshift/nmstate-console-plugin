@@ -33,7 +33,7 @@ const TopologyDrawer: FC<Props> = ({ states, children }) => {
   const location = useLocation();
   const navigate = useNavigate();
   const queryParams = new URLSearchParams(location.search);
-  const drawerRef = useRef<HTMLDivElement>(null);
+  const panelMouseDownEvent = useRef<MouseEvent>(null);
 
   const [successMessage, setSuccessMessage] = useState<string>('');
   const [drawerWidth, setDrawerWidth] = useState<string>('');
@@ -68,7 +68,7 @@ const TopologyDrawer: FC<Props> = ({ states, children }) => {
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
-      if (isDrawerOpen && drawerRef.current && !drawerRef.current.contains(event.target as Node)) {
+      if (isDrawerOpen && event !== panelMouseDownEvent.current) {
         closeDrawer();
       }
     };
@@ -91,8 +91,12 @@ const TopologyDrawer: FC<Props> = ({ states, children }) => {
             role="dialog"
             aria-label={t('Topology side panel')}
             className="drawerPanelContent"
+            onMouseDownCapture={(event) => {
+              // React capture includes portaled menus that are outside the panel's DOM subtree.
+              panelMouseDownEvent.current = event.nativeEvent;
+            }}
           >
-            <div ref={drawerRef}>
+            <div>
               <DrawerHead>
                 <DrawerActions>
                   <DrawerCloseButton onClick={closeDrawer} />

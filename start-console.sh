@@ -42,7 +42,7 @@ for arg in "$@"; do
         cd "../$arg"
     fi
 
-    git pull
+    #git pull
 
     pid="$(lsof -t -i:$INITIAL_PORT 2>/dev/null || true)"
     [ -n "$pid" ] && kill -9 "$pid"

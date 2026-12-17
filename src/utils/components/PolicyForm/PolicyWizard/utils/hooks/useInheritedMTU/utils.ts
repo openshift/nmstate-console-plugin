@@ -4,14 +4,12 @@ import {
   V1beta1NodeNetworkState,
   V1NodeNetworkConfigurationPolicy,
 } from '@kubevirt-ui-ext/kubevirt-api/nmstate';
-import {
-  DEFAULT_OVN_BRIDGE_NAME,
-  DEFAULT_OVS_INTERFACE_NAME,
-} from '@utils/components/PolicyForm/PolicyWizard/utils/constants';
+import { DEFAULT_OVN_BRIDGE_NAME } from '@utils/components/PolicyForm/PolicyWizard/utils/constants';
 import { ConnectionOption } from '@utils/components/PolicyForm/PolicyWizard/utils/types';
 import { getUplinkConnectionOption } from '@utils/components/PolicyForm/PolicyWizard/utils/utils';
 import { getInterfaces } from '@utils/resources/nns/getters';
-import { getBondPortNames, getBridgePorts } from '@utils/resources/policies/selectors';
+import { getBondPortNames } from '@utils/resources/policies/selectors';
+import { getBridgePortsWithoutDefaultOVSIface } from '@utils/resources/policies/utils';
 
 const getValidMTUs = (mtus: (number | undefined)[]): number[] =>
   mtus.filter((mtu): mtu is number => mtu != null);
@@ -37,9 +35,7 @@ export const getSelectedUplinkPortNames = (policy: V1NodeNetworkConfigurationPol
   const connectionOption = getUplinkConnectionOption(policy);
 
   if (connectionOption === ConnectionOption.SINGLE_DEVICE) {
-    const portName = getBridgePorts(policy)?.filter(
-      (port) => port.name !== DEFAULT_OVS_INTERFACE_NAME,
-    )?.[0]?.name;
+    const portName = getBridgePortsWithoutDefaultOVSIface(policy)[0];
     return portName ? [portName] : [];
   }
 

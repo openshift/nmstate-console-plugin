@@ -7,7 +7,6 @@ import {
   V1beta1NodeNetworkConfigurationEnactment,
   V1NodeNetworkConfigurationPolicy,
 } from '@kubevirt-ui-ext/kubevirt-api/nmstate';
-import { DEFAULT_OVS_INTERFACE_NAME } from '@utils/components/PolicyForm/PolicyWizard/utils/constants';
 import { ConnectionOption } from '@utils/components/PolicyForm/PolicyWizard/utils/types';
 import { getUplinkConnectionOption } from '@utils/components/PolicyForm/PolicyWizard/utils/utils';
 import { ENACTMENT_LABEL_POLICY, NO_DATA_DASH } from '@utils/constants';
@@ -15,6 +14,8 @@ import { isEmpty } from '@utils/helpers';
 import {
   getAggregationMode,
   getBondName,
+  getBondPortNames,
+  getBridgeManagementInterface,
   getBridgePortNames,
 } from '@utils/resources/policies/selectors';
 
@@ -81,10 +82,12 @@ export const getPolicyOVSInterfaces = (policy): NodeNetworkConfigurationInterfac
   getPolicyInterfaces(policy)?.filter((iface) => iface.type === InterfaceType.OVS_INTERFACE) || [];
 
 export const getBridgePortsWithoutDefaultOVSIface = (policy: V1NodeNetworkConfigurationPolicy) =>
-  getBridgePortNames(policy)?.filter((port) => port !== DEFAULT_OVS_INTERFACE_NAME) || [];
+  getBridgePortNames(policy)?.filter(
+    (port) => port !== getBridgeManagementInterface(policy)?.name,
+  ) || [];
 
 export const getBondUplinkDisplayText = (policy: V1NodeNetworkConfigurationPolicy) => {
-  const bondPorts = getBridgePortsWithoutDefaultOVSIface(policy).join(' + ');
+  const bondPorts = (getBondPortNames(policy) || []).join(' + ');
   const bondName = getBondName(policy);
   const aggregationMode = getAggregationMode(policy);
 
@@ -96,6 +99,8 @@ export const getUplinkDisplayText = (policy: V1NodeNetworkConfigurationPolicy, t
   switch (connectionOption) {
     case ConnectionOption.BREX:
       return t("Cluster's default network");
+    case ConnectionOption.NO_UPLINK:
+      return t('No physical uplink (same-node connectivity only)');
     case ConnectionOption.SINGLE_DEVICE:
       return getBridgePortsWithoutDefaultOVSIface(policy)?.[0];
     case ConnectionOption.BONDING_INTERFACE:
